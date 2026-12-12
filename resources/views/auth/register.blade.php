@@ -1,166 +1,23 @@
 @extends('layouts.app')
-@section('title', 'Register - Step by Step')
+@section('title', 'Create account')
 @push('styles')
-<style>
-    body { background: #f5f7fa; }
-    .wizard-container {
-        max-width: 500px;
-        margin: 60px auto;
-        padding: 40px;
-        border-radius: 15px;
-        background: #fff;
-        box-shadow: 0 5px 25px rgba(0, 0, 0, .1);
-    }
-    .progress-bar-custom {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 40px;
-    }
-    .step-circle {
-        display: flex;
-        width: 40px;
-        height: 40px;
-        flex-shrink: 0;
-        align-items: center;
-        justify-content: center;
-        border: 2px solid #dee2e6;
-        border-radius: 50%;
-        background: #e9ecef;
-        color: #6c757d;
-        font-weight: bold;
-        transition: all .3s ease;
-    }
-    .step-circle.active {
-        transform: scale(1.1);
-        border-color: #28a745;
-        background: #28a745;
-        color: #fff;
-    }
-    .step-circle.completed {
-        border-color: #20c997;
-        background: #20c997;
-        color: #fff;
-    }
-    .step-circle.completed::after { content: "✓"; font-size: 18px; }
-    .step-line { height: 3px; flex: 1; margin: 0 5px; background: #e9ecef; }
-    .step-line.active { background: #28a745; }
-    .step-content { display: none; animation: fadeIn .3s ease-in; }
-    .step-content.active { display: block; }
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-    .step-title { margin-bottom: 25px; color: #333; font-size: 20px; font-weight: 600; }
-    .form-group { margin-bottom: 18px; }
-    .wizard-container .form-label {
-        display: block;
-        margin-bottom: 8px;
-        color: #333;
-        font-weight: 600;
-    }
-    .wizard-container .form-control,
-    .wizard-container .form-select {
-        padding: 12px 15px;
-        border: 2px solid #e9ecef;
-        border-radius: 8px;
-        font-size: 15px;
-        transition: border-color .3s ease;
-    }
-    .wizard-container .form-control:focus,
-    .wizard-container .form-select:focus {
-        border-color: #28a745;
-        box-shadow: 0 0 0 .2rem rgba(40, 167, 69, .15);
-    }
-    .btn-next, .btn-prev, .btn-submit {
-        width: 100%;
-        margin-top: 10px;
-        padding: 12px 30px;
-        border: 0;
-        border-radius: 8px;
-        cursor: pointer;
-        font-size: 15px;
-        font-weight: 600;
-        transition: all .3s ease;
-    }
-    .btn-next, .btn-submit { background: var(--primary-color); color: #fff; }
-    .btn-next:hover {
-        transform: translateY(-2px);
-        background: #1e7e34;
-        color: #fff;
-        box-shadow: 0 5px 15px rgba(30, 126, 52, .35);
-    }
-    .btn-next:active, .btn-next:focus {
-        transform: translateY(0);
-        background: #146c2e;
-        color: #fff;
-        box-shadow: 0 3px 8px rgba(20, 108, 46, .35);
-    }
-    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(var(--primary-color-rgb), .3); }
-    .btn-prev { margin-right: 10px; background: var(--primary-color); color: #fff; }
-    .btn-prev:hover { background: var(--primary-color); }
-    .button-group { display: flex; gap: 10px; margin-top: 25px; }
-    .btn-prev { flex: 1; }
-    .btn-next, .btn-submit { flex: 2; }
-    .error-message { display: none; margin-top: 5px; color: #dc3545; font-size: 13px; }
-    .error-message.show { display: block; }
-    .wizard-container .form-control.is-invalid { border-color: #dc3545; }
-    .success-icon { margin-bottom: 20px; color: #28a745; font-size: 60px; text-align: center; }
-    .pincode-lookup { display: flex; align-items: flex-end; gap: 10px; }
-    .pincode-input-group { flex: 1; }
-    .btn-lookup {
-        padding: 12px 20px;
-        border: 0;
-        border-radius: 8px;
-        background: var(--primary-color);
-        color: #fff;
-        cursor: pointer;
-        font-weight: 600;
-        transition: all .3s ease;
-    }
-    .btn-lookup:hover { transform: translateY(-2px); background: var(--primary-color); }
-    .btn-lookup:disabled { transform: none; background: #ccc; cursor: not-allowed; }
-    .spinner-small {
-        display: inline-block;
-        width: 14px;
-        height: 14px;
-        margin-right: 5px;
-        border: 2px solid #f3f3f3;
-        border-top: 2px solid #28a745;
-        border-radius: 50%;
-        animation: spin .6s linear infinite;
-    }
-    @keyframes spin { 0% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
-    .info-box {
-        margin-bottom: 20px;
-        padding: 12px 15px;
-        border-left: 4px solid #2196f3;
-        border-radius: 5px;
-        background: #e7f3ff;
-        color: var(--primary-color);
-        font-size: 13px;
-    }
-    .delivery-info { margin-top: 10px; padding: 12px; border: 1px solid #b3d9ff; border-radius: 6px; background: #f0f8ff; font-size: 13px; }
-    .delivery-info.success { border-color: #c3e6cb; background: #d4edda; color: #155724; }
-    .delivery-info.error { border-color: #f5c6cb; background: #f8d7da; color: #721c24; }
-    .have-account { margin-top: 25px; padding-top: 20px; border-top: 1px solid #e9ecef; text-align: center; }
-    .have-account a { color: #28a745; font-weight: 600; text-decoration: none; }
-    .have-account a:hover { text-decoration: underline; }
-    @media (max-width: 575.98px) {
-        .wizard-container { margin: 28px auto; padding: 24px 18px; }
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('assets/css/auth.css') }}">
 @endpush
 @section('content')
 <div class="container">
     <div class="wizard-container">
+        <header class="auth-header">
+            <span class="auth-icon" aria-hidden="true"><i class="fas fa-user-plus"></i></span>
+            <h1 class="auth-title">Create your account</h1>
+            <p class="auth-subtitle">Three quick steps and you're ready to shop.</p>
+        </header>
+
         <div class="progress-bar-custom" aria-label="Registration progress">
-            <div class="step-circle active" data-step="1">1</div>
+            <div class="step-circle active" data-step="1" data-label="Mobile">1</div>
             <div class="step-line"></div>
-            <div class="step-circle" data-step="2">2</div>
+            <div class="step-circle" data-step="2" data-label="Details">2</div>
             <div class="step-line"></div>
-            <div class="step-circle" data-step="3">3</div>
+            <div class="step-circle" data-step="3" data-label="Address">3</div>
         </div>
 
         <form id="registrationForm" method="POST" action="{{ route('register') }}">
@@ -221,12 +78,12 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="password">Password *</label>
-                    <div class="input-group"><input id="password" type="password" class="form-control step2-input" name="password" placeholder="Min 8 characters" autocomplete="new-password" minlength="8" required><button class="btn btn-outline-secondary" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button></div>
+                    <div class="auth-password"><input id="password" type="password" class="form-control step2-input" name="password" placeholder="Min 8 characters" autocomplete="new-password" minlength="8" required><button class="auth-toggle" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button></div>
                     <div class="error-message"></div>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="confirmPassword">Confirm Password *</label>
-                    <div class="input-group"><input id="confirmPassword" type="password" class="form-control step2-input" name="confirm_password" placeholder="Repeat password" autocomplete="new-password" required><button class="btn btn-outline-secondary" type="button" data-password-toggle aria-controls="confirmPassword" aria-label="Show password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button></div>
+                    <div class="auth-password"><input id="confirmPassword" type="password" class="form-control step2-input" name="confirm_password" placeholder="Repeat password" autocomplete="new-password" required><button class="auth-toggle" type="button" data-password-toggle aria-controls="confirmPassword" aria-label="Show password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button></div>
                     <div class="error-message"></div>
                 </div>
 

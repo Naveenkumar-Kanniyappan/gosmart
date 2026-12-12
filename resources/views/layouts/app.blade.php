@@ -26,37 +26,6 @@
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     <style>
         :root { --primary-color: {{ $themeColor }}; --primary-color-rgb: {{ $themeRgb }}; }
-        .top-bar a { color: #fff; }
-        .site-logo { width: 130px; max-height: 64px; object-fit: contain; }
-        .site-navigation .navbar-nav { align-items: center; }
-        .site-search { display: flex; flex: 0 1 300px; min-width: 220px; }
-        .site-search .search-bar { width: 100%; min-width: 0; border-radius: 30px 0 0 30px; border-right: 0; }
-        .site-search button { width: 46px; flex: 0 0 46px; border: 0; border-radius: 0 30px 30px 0; background: var(--primary-color); color: #fff; }
-        .site-header-actions { display: flex; align-items: center; gap: 18px; margin-left: 20px; }
-        .site-icon-link { position: relative; display: inline-flex; min-width: 22px; align-items: center; justify-content: center; padding: 4px; border: 0; background: transparent; color: #20242b; font-size: 21px; }
-        .site-icon-link:hover { color: var(--primary-color); }
-        .site-icon-link .cart-badge { top: -5px; right: -8px; }
-        .site-account-menu { min-width: 190px; }
-        .footer-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-        .footer-brand img { width: 66px; height: 36px; object-fit: contain; }
-        .footer-brand h5 { margin: 0; }
-        .footer-description { max-width: 360px; line-height: 1.55; }
-        .footer-contact { padding: 0; list-style: none; }
-        .footer-contact li { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
-        .footer-contact i { width: 14px; margin-top: 4px; flex: 0 0 14px; }
-        .footer-bottom { flex-wrap: wrap; gap: 12px; }
-        .footer-bottom-links { display: flex; gap: 18px; }
-        .footer-bottom-links a { color: rgba(255, 255, 255, .85); }
-        @media (max-width: 1199.98px) {
-            .site-navigation .navbar-nav { align-items: stretch; }
-            .site-search { max-width: 420px; margin: 12px 0; }
-            .site-header-actions { margin: 8px 0 12px; }
-        }
-        @media (max-width: 575.98px) {
-            .site-logo { width: 112px; max-height: 56px; }
-            .site-search { min-width: 0; width: 100%; }
-            .footer-bottom { align-items: flex-start; flex-direction: column; }
-        }
     </style>
     @stack('styles')
 </head>
@@ -146,16 +115,18 @@
     </nav>
 
     <main>
-        @if(session('status'))
-            <div class="container mt-3"><div class="alert alert-success">{{ session('status') }}</div></div>
-        @endif
-        @if($errors->any())
-            <div class="container mt-3">
-                <div class="alert alert-danger" role="alert">
-                    @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+        @unless(View::hasSection('inline-alerts'))
+            @if(session('status'))
+                <div class="container mt-3"><div class="alert alert-success">{{ session('status') }}</div></div>
+            @endif
+            @if($errors->any())
+                <div class="container mt-3">
+                    <div class="alert alert-danger" role="alert">
+                        @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+                    </div>
                 </div>
-            </div>
-        @endif
+            @endif
+        @endunless
         @yield('content')
     </main>
 

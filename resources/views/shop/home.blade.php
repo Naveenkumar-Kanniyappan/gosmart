@@ -1,5 +1,8 @@
 @extends('layouts.app')
 @section('title', config('app.name', 'Gosgmart'))
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/home.css') }}">
+@endpush
 @section('content')
 <div class="container main-banner-container">
     @if($banners->isNotEmpty())
