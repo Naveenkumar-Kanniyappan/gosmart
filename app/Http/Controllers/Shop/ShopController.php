@@ -66,8 +66,11 @@ class ShopController extends Controller
         if ($request->filled('q')) {
             $query->where('name', 'like', '%'.$request->string('q')->limit(100).'%');
         }
-        $maxPrice = (int) $request->input('max_price', 2000);
-        $query->where('offer_price', '<=', max(100, min(2000, $maxPrice)));
+        // The slider tops out at 2000; at the top (or untouched) it means "any price", so dearer products still show.
+        $maxPrice = max(100, min(2000, (int) $request->input('max_price', 2000)));
+        if ($maxPrice < 2000) {
+            $query->where('offer_price', '<=', $maxPrice);
+        }
         if ($request->boolean('deals')) {
             $query->whereColumn('original_price', '>', 'offer_price');
         }

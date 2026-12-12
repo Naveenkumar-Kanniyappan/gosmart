@@ -26,9 +26,10 @@
                 <div class="col-12">
                     <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Product variants</h2><button class="btn btn-sm btn-outline-primary" id="addVariant" type="button">Add variant</button></div>
                     <div id="variants">
-                        @php($variantRows = $product->exists ? $product->variants : collect([null]))
+                        @php($variantRows = $product->exists ? $product->variants->where('status', true)->values() : collect([null]))
                         @foreach($variantRows as $index => $variant)
                             <div class="row g-2 mb-2 variant-row">
+                                @if(old("variants.$index.id", $variant?->id))<input type="hidden" name="variants[{{ $index }}][id]" value="{{ old("variants.$index.id", $variant?->id) }}">@endif
                                 <div class="col-md-5"><label class="form-label">Variant label</label><input class="form-control" name="variants[{{ $index }}][label]" value="{{ old("variants.$index.label", $variant?->label) }}" maxlength="100"></div>
                                 <div class="col-md-3"><label class="form-label">Price</label><input class="form-control" name="variants[{{ $index }}][price]" type="number" min="0" step="0.01" value="{{ old("variants.$index.price", $variant?->price) }}"></div>
                                 <div class="col-md-3"><label class="form-label">Quantity</label><input class="form-control" name="variants[{{ $index }}][qty]" type="number" min="0" value="{{ old("variants.$index.qty", $variant?->qty) }}"></div>
@@ -43,13 +44,19 @@
                 <hr><h2 class="h5">Additional image gallery</h2>
                 <div class="d-flex flex-wrap gap-3">
                     @foreach($product->images as $image)
-                        <div class="border rounded p-2"><img src="{{ asset(str_starts_with($image->path, 'assets/') || str_starts_with($image->path, 'storage/') || str_starts_with($image->path, 'http') ? $image->path : 'storage/'.$image->path) }}" alt="" style="width:100px;height:80px;object-fit:cover"><form method="POST" action="{{ route('admin.products.images.destroy', [$product, $image]) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger mt-2 w-100" type="submit">Remove image</button></form></div>
+                        <div class="border rounded p-2"><img src="{{ asset(str_starts_with($image->path, 'assets/') || str_starts_with($image->path, 'storage/') || str_starts_with($image->path, 'http') ? $image->path : 'storage/'.$image->path) }}" alt="" style="width:100px;height:80px;object-fit:cover"><button class="btn btn-sm btn-outline-danger mt-2 w-100" type="submit" form="removeImage{{ $image->id }}">Remove image</button></div>
                     @endforeach
                 </div>
             @endif
         </div>
         <div class="card-footer bg-white p-4"><button class="btn btn-primary-custom" type="submit">Save product</button></div>
     </form>
+    {{-- Kept outside the product form: nested forms are invalid HTML and would make "Save" send DELETE. --}}
+    @if($product->exists)
+        @foreach($product->images as $image)
+            <form id="removeImage{{ $image->id }}" method="POST" action="{{ route('admin.products.images.destroy', [$product, $image]) }}" hidden>@csrf @method('DELETE')</form>
+        @endforeach
+    @endif
 </section>
 <script>
 (() => {
