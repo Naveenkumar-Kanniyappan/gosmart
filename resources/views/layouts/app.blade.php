@@ -58,7 +58,7 @@
                     <a class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">Home</a>
                     <a class="nav-link" href="{{ route('about') }}">About Us</a>
                     <div class="nav-item category-dropdown">
-                        <a class="nav-link dropdown-toggle" href="{{ route('shop') }}" id="categoryNavigation" role="button">Category</a>
+                        <a class="nav-link" href="{{ route('shop') }}" id="categoryNavigation">Category<i class="fas fa-chevron-down nav-caret" aria-hidden="true"></i></a>
                         <ul class="dropdown-menu category-menu" aria-labelledby="categoryNavigation">
                             <li class="category-menu-all"><a class="dropdown-item" href="{{ route('shop') }}"><span class="category-icon"><i class="fas fa-store" aria-hidden="true"></i></span><span class="category-name">All Categories</span></a></li>
                             @forelse($headerCategories as $category)
@@ -110,7 +110,7 @@
                     </a>
                     <a class="site-icon-link cart-icon" href="{{ route('cart') }}" aria-label="Cart, {{ $headerCartCount }} {{ Str::plural('item', $headerCartCount) }}">
                         <i class="fas fa-shopping-cart" aria-hidden="true"></i>
-                        <span class="cart-badge">{{ $headerCartCount }}</span>
+                        @if($headerCartCount > 0)<span class="cart-badge">{{ $headerCartCount }}</span>@endif
                     </a>
                 </div>
             </div>
