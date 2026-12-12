@@ -13,6 +13,7 @@ class OrderController extends Controller
         $orders = $request->user()
             ->orders()
             ->withCount('items')
+            ->with('items:id,order_id,product_name') // first item name in the list
             ->latest()
             ->paginate(10);
 
@@ -24,7 +25,7 @@ class OrderController extends Controller
         abort_unless((int) $order->user_id === (int) $request->user()->getKey(), 404);
 
         $order->load([
-            'items.product',
+            'items.product.images', // thumbnails and links; names come from the order snapshot
             'trackingEvents' => fn ($query) => $query->orderBy('tracked_at'),
         ]);
 

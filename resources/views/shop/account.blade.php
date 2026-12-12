@@ -43,7 +43,7 @@
                         <div class="d-flex justify-content-between align-items-center border-bottom py-3">
                             <div>
                                 <strong>Order #{{ $order->id }}</strong>
-                                <div class="small text-muted">{{ $order->created_at->format('d M Y') }} · {{ ucfirst($order->status) }}</div>
+                                <div class="small text-muted"><time datetime="{{ $order->created_at->toIso8601String() }}" data-local="date">{{ $order->created_at->format('d M Y') }}</time> · {{ ucfirst($order->status) }}</div>
                             </div>
                             <a class="btn btn-sm btn-outline-primary" href="{{ route('orders.show', $order) }}">View</a>
                         </div>

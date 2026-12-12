@@ -202,6 +202,17 @@
             button.setAttribute('aria-pressed', show);
             button.querySelector('i').className = show ? 'far fa-eye-slash' : 'far fa-eye';
         });
+
+        // Timestamps are stored in UTC; show them in the viewer's own timezone.
+        // <time datetime="ISO-8601" data-local> keeps the server-rendered UTC text if JS is off.
+        document.querySelectorAll('time[data-local]').forEach((el) => {
+            const date = new Date(el.getAttribute('datetime'));
+            if (Number.isNaN(date.getTime())) return;
+            const options = {day: '2-digit', month: 'short', year: 'numeric'};
+            if (el.dataset.local !== 'date') Object.assign(options, {hour: 'numeric', minute: '2-digit', hour12: true});
+            el.textContent = new Intl.DateTimeFormat('en-GB', options).format(date);
+            el.title = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        });
     </script>
     @stack('scripts')
 </body>

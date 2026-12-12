@@ -8,6 +8,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -28,6 +29,9 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->booted(function () {
+        // The site uses Bootstrap; Laravel's default pagination markup is Tailwind (renders giant arrows).
+        Paginator::useBootstrapFive();
+
         // Auth forms: show a normal form error instead of a bare 429 page.
         $tooMany = fn (string $field) => fn (Request $request, array $headers) => back()
             ->withErrors([$field => 'Too many attempts. Please wait a minute and try again.'])
