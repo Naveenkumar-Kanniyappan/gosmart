@@ -33,7 +33,8 @@
     @php
         $headerCategories = $navigationCategories
             ?? ($categories ?? \App\Models\Category::query()->where('status', true)->orderBy('name')->get(['name', 'slug']));
-        $headerCartCount = auth()->check() ? auth()->user()->cartItems()->sum('qty') : 0;
+        // Number of products (cart lines), not units: 11 kg of one product is 1 item.
+        $headerCartCount = auth()->check() ? auth()->user()->cartItems()->count() : 0;
         $headerWishlistCount = auth()->check() ? auth()->user()->wishlistItems()->count() : 0;
     @endphp
     <div class="top-bar">
@@ -105,7 +106,7 @@
                     <a class="site-icon-link" href="{{ route('wishlist.index') }}" aria-label="Wishlist, {{ $headerWishlistCount }} items">
                         <i class="far fa-heart" aria-hidden="true"></i>
                     </a>
-                    <a class="site-icon-link cart-icon" href="{{ route('cart') }}" aria-label="Cart, {{ $headerCartCount }} items">
+                    <a class="site-icon-link cart-icon" href="{{ route('cart') }}" aria-label="Cart, {{ $headerCartCount }} {{ Str::plural('item', $headerCartCount) }}">
                         <i class="fas fa-shopping-cart" aria-hidden="true"></i>
                         <span class="cart-badge">{{ $headerCartCount }}</span>
                     </a>
