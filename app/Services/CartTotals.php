@@ -61,7 +61,7 @@ class CartTotals
 
         return $this->totals($items, $lines, null) + [
             'lines' => $lines,
-            'count' => (int) $items->sum('qty'),
+            'count' => $items->count(), // products (lines), matching the header badge
             'has_issues' => collect($lines)->contains(fn ($line) => $line['issue'] !== null),
         ];
     }
