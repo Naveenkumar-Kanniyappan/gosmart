@@ -100,7 +100,8 @@ class AuthController extends Controller
 
         return $status === Password::PASSWORD_RESET
             ? redirect()->route('login')->with('status', __($status))
-            : back()->withErrors(['email' => __($status)]);
+            // One message for unknown email / bad token / throttled, so this form can't reveal accounts either.
+            : back()->withErrors(['email' => 'This password reset link is invalid or has expired.'])->onlyInput('email');
     }
 
     public function register(Request $request)

@@ -146,16 +146,18 @@
     </nav>
 
     <main>
-        @if(session('status'))
-            <div class="container mt-3"><div class="alert alert-success">{{ session('status') }}</div></div>
-        @endif
-        @if($errors->any())
-            <div class="container mt-3">
-                <div class="alert alert-danger" role="alert">
-                    @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+        @unless(View::hasSection('inline-alerts'))
+            @if(session('status'))
+                <div class="container mt-3"><div class="alert alert-success">{{ session('status') }}</div></div>
+            @endif
+            @if($errors->any())
+                <div class="container mt-3">
+                    <div class="alert alert-danger" role="alert">
+                        @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+                    </div>
                 </div>
-            </div>
-        @endif
+            @endif
+        @endunless
         @yield('content')
     </main>
 
