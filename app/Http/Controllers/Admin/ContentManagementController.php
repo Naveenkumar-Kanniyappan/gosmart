@@ -101,7 +101,9 @@ class ContentManagementController extends Controller
         ]);
         $data['status'] = $request->boolean('status');
         if ($request->hasFile('image')) {
-            Storage::disk('public')->delete($testimonial->image);
+            if ($testimonial->image) {
+                Storage::disk('public')->delete($testimonial->image);
+            }
             $data['image'] = $request->file('image')->store('testimonials', 'public');
         } else {
             unset($data['image']);
@@ -113,7 +115,9 @@ class ContentManagementController extends Controller
 
     public function destroyTestimonial(Testimonial $testimonial)
     {
-        Storage::disk('public')->delete($testimonial->image);
+        if ($testimonial->image) {
+            Storage::disk('public')->delete($testimonial->image);
+        }
         $testimonial->delete();
 
         return back()->with('status', 'Testimonial removed.');

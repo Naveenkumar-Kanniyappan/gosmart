@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserAddress;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Builds the server-side checkout snapshot. The browser never supplies prices
@@ -96,5 +97,21 @@ class CheckoutService
         }
 
         return $snapshot;
+    }
+
+    /**
+     * Stock can sell out while the buyer is on PayPal. Checked right before capture so a
+     * sold-out cart stops with no charge instead of being charged and then failing.
+     */
+    public function assertStillInStock(array $snapshot): void
+    {
+        foreach ($snapshot['lines'] as $line) {
+            $available = $line['variant_id']
+                ? DB::table('product_variants')->where('id', $line['variant_id'])->where('status', true)->value('qty')
+                : DB::table('products')->where('id', $line['product_id'])->where('status', true)->value('qty');
+            if ((int) $available < $line['qty']) {
+                throw new CheckoutException('An item in your cart sold out while you were paying. No charge was made; please review your cart.');
+            }
+        }
     }
 }

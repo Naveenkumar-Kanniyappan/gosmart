@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shop;
 
 use App\Exceptions\CheckoutException;
 use App\Http\Controllers\Controller;
+use App\Models\PaymentIncident;
 use App\Services\CheckoutService;
 use App\Services\OrderPlacer;
 use App\Services\PayPalClient;
@@ -69,7 +70,9 @@ class PayPalController extends Controller
                 || number_format((float) ($remoteAmount['value'] ?? -1), 2, '.', '') !== number_format($snapshot['total'], 2, '.', '')) {
                 throw new CheckoutException('Payment details did not match your cart. No charge was made.');
             }
+            $this->checkout->assertStillInStock($snapshot);
 
+            $captureStarted = true;
             $capture = $this->paypal->capture($paypalOrderId);
             $captureId = $capture['purchase_units'][0]['payments']['captures'][0]['id'] ?? null;
             if (($capture['status'] ?? '') !== 'COMPLETED' || ! $captureId) {
@@ -83,6 +86,16 @@ class PayPalController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (RuntimeException $e) {
             Log::error('PayPal capture failed: '.$e->getMessage(), ['paypal_order_id' => $paypalOrderId]);
+            // The capture may have gone through at PayPal even though the call failed (timeout, 5xx).
+            // OrderPlacer records its own failures, so only an unanswered capture call is logged here.
+            if (($captureStarted ?? false) && ! isset($capture)) {
+                PaymentIncident::create([
+                    'user_id' => $request->user()->id,
+                    'paypal_order_id' => $paypalOrderId,
+                    'amount' => $snapshot['total'] ?? null,
+                    'reason' => 'Capture call failed; check PayPal for this order: '.$e->getMessage(),
+                ]);
+            }
 
             return response()->json(['message' => 'We could not confirm your payment. If you were charged, contact support with this reference: '.$paypalOrderId], 502);
         }

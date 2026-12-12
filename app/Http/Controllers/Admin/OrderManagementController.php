@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class OrderManagementController extends Controller
 {
@@ -50,10 +53,29 @@ class OrderManagementController extends Controller
             'current_location' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
+        // Optional fields may be left out of the request entirely; treat that like an empty field.
+        $data += array_fill_keys(['estimated_delivery_date', 'actual_delivery_date', 'tracking_status', 'current_location', 'notes'], null);
 
         DB::transaction(function () use ($request, $order, $data) {
-            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $lockedOrder = Order::query()->with('items')->lockForUpdate()->findOrFail($order->id);
             $statusChanged = $lockedOrder->status !== $data['status'];
+
+            // Same rule as wholesale orders: stock comes back once on cancel, and a
+            // cancelled order cannot be reopened (that would sell stock it no longer holds).
+            if ($lockedOrder->status === 'cancelled' && $data['status'] !== 'cancelled') {
+                throw ValidationException::withMessages(['status' => 'Cancelled orders cannot be reopened.']);
+            }
+            if ($lockedOrder->status === 'delivered' && $data['status'] === 'cancelled') {
+                throw ValidationException::withMessages(['status' => 'Delivered orders cannot be cancelled; their stock has already left.']);
+            }
+            if ($statusChanged && $data['status'] === 'cancelled') {
+                foreach ($lockedOrder->items as $item) {
+                    $item->variant_id && ProductVariant::whereKey($item->variant_id)->exists()
+                        ? ProductVariant::whereKey($item->variant_id)->increment('qty', $item->qty)
+                        : Product::whereKey($item->product_id)->increment('qty', $item->qty);
+                }
+            }
+
             $lockedOrder->status = $data['status'];
             $lockedOrder->payment_status = $data['payment_status'];
 

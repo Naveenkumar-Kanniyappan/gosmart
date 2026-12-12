@@ -71,7 +71,8 @@ class WholesaleManagementController extends Controller
         $category->update([
             'name' => $data['name'],
             'slug' => $category->name === $data['name'] ? $category->slug : $this->uniqueSlug(WholesaleCategory::class, $data['name']),
-            'status' => $request->boolean('status'),
+            // The rename form has no status field: keep the current status unless one is sent.
+            'status' => $request->has('status') ? $request->boolean('status') : $category->status,
         ]);
 
         return back()->with('status', 'Wholesale category updated.');
@@ -209,6 +210,9 @@ class WholesaleManagementController extends Controller
             $lockedOrder = WholesaleOrder::with('items')->lockForUpdate()->findOrFail($order->id);
             if ($lockedOrder->status === 'cancelled' && $data['status'] !== 'cancelled') {
                 throw ValidationException::withMessages(['status' => 'Cancelled orders cannot be reopened.']);
+            }
+            if ($lockedOrder->status === 'delivered' && $data['status'] === 'cancelled') {
+                throw ValidationException::withMessages(['status' => 'Delivered orders cannot be cancelled; their stock has already left.']);
             }
             if ($data['status'] === 'cancelled' && $lockedOrder->status !== 'cancelled') {
                 foreach ($lockedOrder->items as $item) {
