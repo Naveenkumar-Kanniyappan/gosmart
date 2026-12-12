@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+    @php
+        $siteSettings = \App\Models\Setting::query()->first();
+        $siteName = $siteSettings?->site_name ?: config('app.name', 'Gosgmart');
+        $themeColor = $siteSettings?->theme_color ?: '#0d6efd';
+        if (! preg_match('/^#[0-9A-Fa-f]{6}$/', $themeColor)) {
+            $themeColor = '#0d6efd';
+        }
+        $themeRgb = implode(',', array_map('hexdec', str_split(substr($themeColor, 1), 2)));
+        $headerLogo = $siteSettings?->logo
+            ? (str_starts_with($siteSettings->logo, 'assets/') || str_starts_with($siteSettings->logo, 'http') ? $siteSettings->logo : 'storage/'.$siteSettings->logo)
+            : 'assets/assets/logo.png';
+        $footerLogo = $siteSettings?->footer_logo
+            ? (str_starts_with($siteSettings->footer_logo, 'assets/') || str_starts_with($siteSettings->footer_logo, 'http') ? $siteSettings->footer_logo : 'storage/'.$siteSettings->footer_logo)
+            : 'assets/assets/Logo white.png';
+        $contactEmail = $siteSettings?->contact_email ?: 'amrealestatein@gmail.com';
+    @endphp
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', $siteName)</title>
+    <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
+    <style>
+        :root { --primary-color: {{ $themeColor }}; --primary-color-rgb: {{ $themeRgb }}; }
+        .top-bar a { color: #fff; }
+        .site-logo { width: 130px; max-height: 64px; object-fit: contain; }
+        .site-navigation .navbar-nav { align-items: center; }
+        .site-search { display: flex; flex: 0 1 300px; min-width: 220px; }
+        .site-search .search-bar { width: 100%; min-width: 0; border-radius: 30px 0 0 30px; border-right: 0; }
+        .site-search button { width: 46px; flex: 0 0 46px; border: 0; border-radius: 0 30px 30px 0; background: var(--primary-color); color: #fff; }
+        .site-header-actions { display: flex; align-items: center; gap: 18px; margin-left: 20px; }
+        .site-icon-link { position: relative; display: inline-flex; min-width: 22px; align-items: center; justify-content: center; padding: 4px; border: 0; background: transparent; color: #20242b; font-size: 21px; }
+        .site-icon-link:hover { color: var(--primary-color); }
+        .site-icon-link .cart-badge { top: -5px; right: -8px; }
+        .site-account-menu { min-width: 190px; }
+        .footer-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .footer-brand img { width: 66px; height: 36px; object-fit: contain; }
+        .footer-brand h5 { margin: 0; }
+        .footer-description { max-width: 360px; line-height: 1.55; }
+        .footer-contact { padding: 0; list-style: none; }
+        .footer-contact li { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+        .footer-contact i { width: 14px; margin-top: 4px; flex: 0 0 14px; }
+        .footer-bottom { flex-wrap: wrap; gap: 12px; }
+        .footer-bottom-links { display: flex; gap: 18px; }
+        .footer-bottom-links a { color: rgba(255, 255, 255, .85); }
+        @media (max-width: 1199.98px) {
+            .site-navigation .navbar-nav { align-items: stretch; }
+            .site-search { max-width: 420px; margin: 12px 0; }
+            .site-header-actions { margin: 8px 0 12px; }
+        }
+        @media (max-width: 575.98px) {
+            .site-logo { width: 112px; max-height: 56px; }
+            .site-search { min-width: 0; width: 100%; }
+            .footer-bottom { align-items: flex-start; flex-direction: column; }
+        }
+    </style>
+    @stack('styles')
+</head>
+<body>
+    @php
+        $headerCategories = $navigationCategories
+            ?? ($categories ?? \App\Models\Category::query()->where('status', true)->orderBy('name')->get(['name', 'slug']));
+        $headerCartCount = auth()->check() ? auth()->user()->cartItems()->sum('qty') : 0;
+        $headerWishlistCount = auth()->check() ? auth()->user()->wishlistItems()->count() : 0;
+    @endphp
+    <div class="top-bar">
+        <div class="container d-flex justify-content-between align-items-center">
+            <span><i class="far fa-clock me-2" aria-hidden="true"></i>Delivery on Next Day from 10:00 AM to 08:00 PM</span>
+            <a class="top-bar-contact" href="tel:+6588212377"><i class="fas fa-phone-alt me-2" aria-hidden="true"></i>+65 88212377</a>
+        </div>
+    </div>
+
+    <nav class="navbar navbar-expand-xl bg-white shadow-sm site-navigation">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{{ route('home') }}">
+                <img class="site-logo" src="{{ asset($headerLogo) }}" alt="{{ $siteName }}">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNavigation" aria-controls="siteNavigation" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="siteNavigation">
+                <div class="navbar-nav mx-xl-auto">
+                    <a class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">Home</a>
+                    <a class="nav-link" href="{{ route('about') }}">About Us</a>
+                    <div class="nav-item category-dropdown">
+                        <a class="nav-link dropdown-toggle" href="{{ route('shop') }}" id="categoryNavigation" role="button">Category</a>
+                        <ul class="dropdown-menu category-menu" aria-labelledby="categoryNavigation">
+                            <li class="category-menu-all"><a class="dropdown-item" href="{{ route('shop') }}"><span class="category-icon"><i class="fas fa-store" aria-hidden="true"></i></span><span class="category-name">All Categories</span></a></li>
+                            @forelse($headerCategories as $category)
+                                <li><a class="dropdown-item" href="{{ route('shop', ['category' => $category->slug]) }}"><span class="category-icon"><i class="fas fa-tag" aria-hidden="true"></i></span><span class="category-name">{{ $category->name }}</span></a></li>
+                            @empty
+                                <li class="text-muted small px-3 py-2">Categories will appear here when the catalog is imported.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                    <a class="nav-link" href="{{ route('wholesale') }}">Wholesale Buyers</a>
+                    <a class="nav-link" href="{{ route('contact') }}">Contact</a>
+                </div>
+
+                <form class="site-search" method="GET" action="{{ route('shop') }}" role="search">
+                    <label class="visually-hidden" for="siteSearch">Search for products</label>
+                    <input id="siteSearch" class="search-bar" type="search" name="q" value="{{ request('q') }}" placeholder="Search for products...">
+                    <button type="submit" aria-label="Search"><i class="fas fa-search" aria-hidden="true"></i></button>
+                </form>
+
+                <div class="site-header-actions">
+                    @guest
+                        <a class="site-icon-link" href="{{ route('login') }}" aria-label="Login or account"><i class="far fa-user" aria-hidden="true"></i></a>
+                    @else
+                        <div class="dropdown">
+                            <button class="site-icon-link" type="button" id="accountNavigation" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+                                <i class="far fa-user" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end site-account-menu" aria-labelledby="accountNavigation">
+                                <li><span class="dropdown-item-text">{{ auth()->user()->name }}</span></li>
+                                <li><a class="dropdown-item" href="{{ route('account') }}">My Account</a></li>
+                                @if(auth()->user()->isAdmin())
+                                    <li><a class="dropdown-item" href="{{ route('admin.dashboard') }}">Admin</a></li>
+                                @elseif(auth()->user()->role === 'wholesale_seller')
+                                    <li><a class="dropdown-item" href="{{ route('wholesale.dashboard') }}">Seller Dashboard</a></li>
+                                @endif
+                                <li><a class="dropdown-item" href="{{ route('cart') }}">My Cart</a></li>
+                                <li>
+                                    <form method="POST" action="{{ route('logout') }}">
+                                        @csrf
+                                        <button class="dropdown-item" type="submit">Logout</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    @endguest
+                    <a class="site-icon-link" href="{{ route('wishlist.index') }}" aria-label="Wishlist, {{ $headerWishlistCount }} items">
+                        <i class="far fa-heart" aria-hidden="true"></i>
+                    </a>
+                    <a class="site-icon-link cart-icon" href="{{ route('cart') }}" aria-label="Cart, {{ $headerCartCount }} items">
+                        <i class="fas fa-shopping-cart" aria-hidden="true"></i>
+                        <span class="cart-badge">{{ $headerCartCount }}</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        @if(session('status'))
+            <div class="container mt-3"><div class="alert alert-success">{{ session('status') }}</div></div>
+        @endif
+        @if($errors->any())
+            <div class="container mt-3">
+                <div class="alert alert-danger" role="alert">
+                    @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+                </div>
+            </div>
+        @endif
+        @yield('content')
+    </main>
+
+    <footer class="footer" id="contact-us">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6" id="about-us">
+                    <div class="footer-brand">
+                        <img src="{{ asset($footerLogo) }}" alt="" loading="lazy">
+                        <h5>{{ $siteName }}</h5>
+                    </div>
+                    <p class="footer-description">Quality products, transparent pricing, and dependable delivery for everyday shopping and wholesale orders.</p>
+                    <div class="social-icons" aria-label="Quick contact links">
+                        <a href="{{ route('shop') }}" aria-label="Shop"><i class="fas fa-shopping-bag" aria-hidden="true"></i></a>
+                        <a href="{{ route('track-order') }}" aria-label="Track an order"><i class="fas fa-truck" aria-hidden="true"></i></a>
+                        <a href="mailto:amrealestatein@gmail.com" aria-label="Email us"><i class="fas fa-envelope" aria-hidden="true"></i></a>
+                        <a href="tel:+6588212377" aria-label="Call us"><i class="fas fa-phone-alt" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-2 col-md-3">
+                    <h5>Quick Links</h5>
+                    <ul>
+                        <li><a href="{{ route('home') }}">Home</a></li>
+                        <li><a href="{{ route('shop') }}">Shop</a></li>
+                        <li><a href="{{ route('about') }}">About Us</a></li>
+                        <li><a href="{{ route('wholesale') }}">Wholesale</a></li>
+                        <li><a href="{{ route('contact') }}">Contact Us</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-lg-3 col-md-3">
+                    <h5>Customer Service</h5>
+                    <ul>
+                        <li><a href="{{ route('track-order') }}">Track Order</a></li>
+                        <li><a href="{{ route('faq') }}">FAQ</a></li>
+                        <li><a href="{{ route('shipping') }}">Shipping Info</a></li>
+                        <li><a href="{{ route('returns') }}">Returns &amp; Refunds</a></li>
+                        <li><a href="{{ route('privacy') }}">Privacy Policy</a></li>
+                        <li><a href="{{ route('terms') }}">Terms &amp; Conditions</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <h5>Contact Us</h5>
+                    <ul class="footer-contact">
+                        <li><i class="fas fa-map-marker-alt" aria-hidden="true"></i><span>3007 UBI RD 1,<br>#06-428, S408701</span></li>
+                        <li><i class="fas fa-phone-alt" aria-hidden="true"></i><a href="tel:+6588212377">+65 88212377</a></li>
+                        <li><i class="fas fa-envelope" aria-hidden="true"></i><a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>© {{ now()->year }} {{ $siteName }}. All rights reserved.</span>
+                <div class="footer-bottom-links">
+                    <a href="{{ route('privacy') }}">Privacy</a>
+                    <a href="{{ route('terms') }}">Terms</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>
+    @stack('scripts')
+</body>
+</html>

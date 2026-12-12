@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\CheckoutException;
+use App\Models\PincodeZone;
+use App\Models\User;
+use App\Models\UserAddress;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Builds the server-side checkout snapshot. The browser never supplies prices
+ * or totals; it only supplies the chosen delivery slot.
+ */
+class CheckoutService
+{
+    public function __construct(private CartTotals $totals) {}
+
+    public function defaultAddress(User $user): ?UserAddress
+    {
+        return $user->addresses()->orderByDesc('is_default')->orderByDesc('created_at')->first();
+    }
+
+    /** Snapshot stored in cache for the duration of one PayPal checkout. */
+    public function snapshot(User $user, ?string $chosenSlot): array
+    {
+        $address = $this->defaultAddress($user);
+        if (! $address || ! preg_match('/^\d{6}$/', $address->postal_code)) {
+            throw new CheckoutException('Add a delivery address with a 6-digit Singapore postal code first.');
+        }
+
+        $calc = $this->totals->forUser($user, $address->postal_code);
+        $zone = $calc['zone'];
+        if (! $zone) {
+            throw new CheckoutException('We do not deliver to this postal code yet.');
+        }
+        if (! $chosenSlot || ! in_array($chosenSlot, $zone->slotList(), true)) {
+            throw new CheckoutException('Please select an available delivery time slot.');
+        }
+
+        $lines = [];
+        foreach ($calc['items'] as $item) {
+            $lines[] = [
+                'product_id' => $item->product_id,
+                'variant_id' => $item->variant_id,
+                'product_name' => $item->product->name,
+                'variant_label' => $item->variant?->label,
+                'qty' => $item->qty,
+                'price' => $item->variant_id ? $item->variant->price : $item->product->offer_price,
+            ];
+        }
+
+        return [
+            'user_id' => $user->id,
+            'subtotal' => $calc['subtotal'],
+            'shipping' => $calc['shipping'],
+            'gst' => $calc['gst'],
+            'total' => $calc['total'],
+            'address' => $address->address_line1.($address->address_line2 ? ', '.$address->address_line2 : '').' - '.$address->postal_code.', Singapore',
+            'pincode' => $address->postal_code,
+            'zone_type' => $zone->zone_type,
+            'delivery_slot' => $chosenSlot,
+            'estimated_delivery_date' => Carbon::now()->addDays($zone->delivery_days)->toDateString(),
+            'phone' => $user->phone ?? '',
+            'lines' => $lines,
+        ];
+    }
+
+    public function remember(string $paypalOrderId, array $snapshot): void
+    {
+        Cache::put('checkout:'.$paypalOrderId, $snapshot, now()->addHour());
+    }
+
+    public function recall(string $paypalOrderId, User $user): array
+    {
+        $snapshot = Cache::pull('checkout:'.$paypalOrderId);
+        if (! $snapshot || (int) $snapshot['user_id'] !== (int) $user->id) {
+            throw new CheckoutException('Checkout expired or could not be verified. Please try again.');
+        }
+
+        return $snapshot;
+    }
+}

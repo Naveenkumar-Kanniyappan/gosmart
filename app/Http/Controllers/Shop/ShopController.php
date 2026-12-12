@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers\Shop;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class ShopController extends Controller
+{
+    public function home()
+    {
+        $navigationCategories = Category::where('status', true)
+            ->orderBy('name')
+            ->get(['name', 'slug']);
+
+        $bestSellerIds = DB::table('order_items')
+            ->select('product_id')
+            ->selectRaw('SUM(qty) as sold_qty')
+            ->groupBy('product_id')
+            ->orderByDesc('sold_qty')
+            ->limit(5)
+            ->pluck('product_id');
+
+        $featured = Product::active()
+            ->with(['images', 'category'])
+            ->whereIn('id', $bestSellerIds)
+            ->get()
+            ->sortBy(fn ($product) => $bestSellerIds->search($product->id))
+            ->values();
+
+        if ($featured->isEmpty()) {
+            $featured = Product::active()->with(['images', 'category'])->latest()->take(5)->get();
+        }
+
+        $deals = Product::active()
+            ->with(['images', 'category'])
+            ->whereColumn('original_price', '>', 'offer_price')
+            ->orderByRaw('(original_price - offer_price) DESC')
+            ->take(5)
+            ->get();
+        $recommendations = Product::active()->with(['images', 'category'])->latest()->take(36)->get();
+        $banners = DB::table('banners')
+            ->where('status', true)
+            ->orderBy('id')
+            ->take(4)
+            ->get();
+        $testimonials = DB::table('testimonials')
+            ->where('status', true)
+            ->orderByDesc('id')
+            ->take(6)
+            ->get();
+
+        return view('shop.home', compact('banners', 'deals', 'featured', 'recommendations', 'testimonials', 'navigationCategories'));
+    }
+
+    public function index(Request $request)
+    {
+        $query = Product::active()->with(['images', 'category']);
+
+        if ($request->filled('category')) {
+            $query->whereHas('category', fn ($q) => $q->where('slug', $request->string('category')));
+        }
+        if ($request->filled('q')) {
+            $query->where('name', 'like', '%'.$request->string('q')->limit(100).'%');
+        }
+        $maxPrice = (int) $request->input('max_price', 2000);
+        $query->where('offer_price', '<=', max(100, min(2000, $maxPrice)));
+        if ($request->boolean('deals')) {
+            $query->whereColumn('original_price', '>', 'offer_price');
+        }
+        if ($request->boolean('in_stock')) {
+            $query->where(function ($stockQuery) {
+                $stockQuery->where('qty', '>', 0)
+                    ->orWhereHas('activeVariants', fn ($variantQuery) => $variantQuery->where('qty', '>', 0));
+            });
+        }
+
+        $products = $query->latest()->paginate(12)->withQueryString();
+        $categories = Category::where('status', true)
+            ->withCount(['products' => fn ($productQuery) => $productQuery->where('status', true)])
+            ->orderBy('name')
+            ->get();
+
+        return view('shop.index', compact('products', 'categories'));
+    }
+
+    public function show(Product $product)
+    {
+        abort_unless($product->status, 404);
+        $product->load(['images', 'activeVariants']);
+        $navigationCategories = Category::where('status', true)
+            ->orderBy('name')
+            ->get(['name', 'slug']);
+
+        return view('shop.product', compact('product', 'navigationCategories'));
+    }
+}
