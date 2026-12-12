@@ -22,10 +22,12 @@
     @endif
 
     @auth
+        @php($inWishlist = auth()->user()->hasInWishlist($product->id))
         <form method="POST" action="{{ route('wishlist.toggle', $product) }}" class="m-0">
             @csrf
-            <button type="submit" class="wishlist-icon" aria-label="Toggle {{ $product->name }} in wishlist">
-                <i class="{{ $cardType === 'wishlist' ? 'fas' : 'far' }} fa-heart" aria-hidden="true"></i>
+            <input type="hidden" name="action" value="{{ $inWishlist ? 'remove' : 'add' }}">
+            <button type="submit" class="wishlist-icon" aria-pressed="{{ $inWishlist ? 'true' : 'false' }}" aria-label="{{ $inWishlist ? 'Remove' : 'Add' }} {{ $product->name }} {{ $inWishlist ? 'from' : 'to' }} wishlist">
+                <i class="{{ $inWishlist ? 'fas' : 'far' }} fa-heart" aria-hidden="true"></i>
             </button>
         </form>
     @else
@@ -63,8 +65,28 @@
                 <span class="original-price">${{ number_format($product->original_price, 2) }}</span>
             @endif
         </div>
-        <a href="{{ route('product.show', $product) }}" class="btn btn-add-cart">
-            <i class="fas fa-shopping-bag me-2" aria-hidden="true"></i> Buy Now
-        </a>
+        @if($cardType === 'wishlist')
+            {{-- Wishlist page: act on the item directly. Variant products need an option chosen on the product page. --}}
+            @if($product->hasVariants())
+                <a href="{{ route('product.show', $product) }}" class="btn btn-add-cart">Choose option</a>
+            @elseif($product->qty > 0)
+                <form method="POST" action="{{ route('cart.add') }}" class="m-0">
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+                    <button type="submit" class="btn btn-add-cart"><i class="fas fa-shopping-cart me-2" aria-hidden="true"></i> Add to cart</button>
+                </form>
+            @else
+                <span class="btn btn-add-cart disabled" aria-disabled="true">Out of stock</span>
+            @endif
+            <form method="POST" action="{{ route('wishlist.toggle', $product) }}" class="m-0 text-center">
+                @csrf
+                <input type="hidden" name="action" value="remove">
+                <button type="submit" class="wishlist-remove"><i class="far fa-trash-alt" aria-hidden="true"></i> Remove</button>
+            </form>
+        @else
+            <a href="{{ route('product.show', $product) }}" class="btn btn-add-cart">
+                <i class="fas fa-shopping-bag me-2" aria-hidden="true"></i> Buy Now
+            </a>
+        @endif
     </div>
 </article>

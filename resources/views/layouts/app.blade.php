@@ -35,7 +35,8 @@
             ?? ($categories ?? \App\Models\Category::query()->where('status', true)->orderBy('name')->get(['name', 'slug']));
         // Number of products (cart lines), not units: 11 kg of one product is 1 item.
         $headerCartCount = auth()->check() ? auth()->user()->cartItems()->count() : 0;
-        $headerWishlistCount = auth()->check() ? auth()->user()->wishlistItems()->count() : 0;
+        // Only active products, matching what the wishlist page shows.
+        $headerWishlistCount = auth()->check() ? auth()->user()->wishlistItems()->whereHas('product', fn ($q) => $q->where('status', true))->count() : 0;
     @endphp
     <div class="top-bar">
         <div class="container d-flex justify-content-between align-items-center">
@@ -103,8 +104,9 @@
                             </ul>
                         </div>
                     @endguest
-                    <a class="site-icon-link" href="{{ route('wishlist.index') }}" aria-label="Wishlist, {{ $headerWishlistCount }} items">
+                    <a class="site-icon-link" href="{{ route('wishlist.index') }}" aria-label="Wishlist, {{ $headerWishlistCount }} {{ Str::plural('item', $headerWishlistCount) }}">
                         <i class="far fa-heart" aria-hidden="true"></i>
+                        @if($headerWishlistCount > 0)<span class="cart-badge">{{ $headerWishlistCount }}</span>@endif
                     </a>
                     <a class="site-icon-link cart-icon" href="{{ route('cart') }}" aria-label="Cart, {{ $headerCartCount }} {{ Str::plural('item', $headerCartCount) }}">
                         <i class="fas fa-shopping-cart" aria-hidden="true"></i>

@@ -65,12 +65,14 @@
                         @endif
                     </div>
                     @auth
+                        @php($inWishlist = auth()->user()->hasInWishlist($product->id))
                         <form method="POST" action="{{ route('wishlist.toggle', $product) }}">
                             @csrf
-                            <button type="submit" class="btn btn-outline-danger" aria-label="Toggle {{ $product->name }} in wishlist"><i class="far fa-heart" aria-hidden="true"></i></button>
+                            <input type="hidden" name="action" value="{{ $inWishlist ? 'remove' : 'add' }}">
+                            <button type="submit" class="wishlist-toggle {{ $inWishlist ? 'is-active' : '' }}" aria-pressed="{{ $inWishlist ? 'true' : 'false' }}" aria-label="{{ $inWishlist ? 'Remove from' : 'Add to' }} wishlist" title="{{ $inWishlist ? 'Remove from' : 'Add to' }} wishlist"><i class="{{ $inWishlist ? 'fas' : 'far' }} fa-heart" aria-hidden="true"></i></button>
                         </form>
                     @else
-                        <a href="{{ route('login') }}" class="btn btn-outline-danger" aria-label="Sign in to save this product to your wishlist"><i class="far fa-heart" aria-hidden="true"></i></a>
+                        <a href="{{ route('login') }}" class="wishlist-toggle" aria-label="Sign in to save this product to your wishlist" title="Sign in to save to wishlist"><i class="far fa-heart" aria-hidden="true"></i></a>
                     @endauth
                 </div>
 

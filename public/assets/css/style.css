@@ -443,6 +443,30 @@ a:hover {
   text-transform: uppercase;
 }
 
+/* Wishlist heart on the product page (not .btn: the global .btn rules force filled primary). */
+.wishlist-toggle {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 50%;
+  background: var(--white);
+  color: #ef4444;
+  font-size: 18px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.wishlist-toggle:hover,
+.wishlist-toggle.is-active {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+  color: #ef4444;
+}
+
 .product-card .wishlist-icon {
   position: absolute;
   top: 15px;

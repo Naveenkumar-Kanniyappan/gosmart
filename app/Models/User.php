@@ -28,6 +28,16 @@ class User extends Authenticatable
         return $this->hasMany(WishlistItem::class);
     }
 
+    /** Product ids in the wishlist, loaded once per request so every product card can check it for free. */
+    private ?array $wishlistProductIds = null;
+
+    public function hasInWishlist(int $productId): bool
+    {
+        $this->wishlistProductIds ??= $this->wishlistItems()->pluck('product_id')->flip()->all();
+
+        return isset($this->wishlistProductIds[$productId]);
+    }
+
     public function addresses()
     {
         return $this->hasMany(UserAddress::class);
