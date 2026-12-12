@@ -71,7 +71,19 @@ class OrderPlacer
                     }
                 }
 
-                $user->cartItems()->delete();
+                // Remove only what was ordered: items added in another tab after payment started stay in the cart.
+                foreach ($snapshot['lines'] as $line) {
+                    $cartLine = $user->cartItems()
+                        ->where('product_id', $line['product_id'])
+                        ->where('variant_id', $line['variant_id']) // null-safe: where(col, null) is "IS NULL"
+                        ->lockForUpdate()
+                        ->first();
+                    if ($cartLine && $cartLine->qty > $line['qty']) {
+                        $cartLine->decrement('qty', $line['qty']);
+                    } elseif ($cartLine) {
+                        $cartLine->delete();
+                    }
+                }
 
                 return $order;
             });

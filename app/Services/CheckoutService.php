@@ -22,18 +22,34 @@ class CheckoutService
         return $user->addresses()->orderByDesc('is_default')->orderByDesc('created_at')->first();
     }
 
+    /**
+     * Why this address cannot be delivered to, or null when it can. Shared by the checkout
+     * page (to warn before payment) and snapshot() (to refuse payment), so they always agree.
+     */
+    public function deliveryProblem(?UserAddress $address, ?PincodeZone $zone): ?string
+    {
+        return $this->addressProblem($address) ?? ($zone ? null : 'We do not deliver to this postal code yet.');
+    }
+
+    public function addressProblem(?UserAddress $address): ?string
+    {
+        return ! $address || ! preg_match('/^\d{6}$/', $address->postal_code)
+            ? 'Add a delivery address with a 6-digit Singapore postal code first.'
+            : null;
+    }
+
     /** Snapshot stored in cache for the duration of one PayPal checkout. */
     public function snapshot(User $user, ?string $chosenSlot): array
     {
         $address = $this->defaultAddress($user);
-        if (! $address || ! preg_match('/^\d{6}$/', $address->postal_code)) {
-            throw new CheckoutException('Add a delivery address with a 6-digit Singapore postal code first.');
+        if ($problem = $this->addressProblem($address)) {
+            throw new CheckoutException($problem);
         }
 
         $calc = $this->totals->forUser($user, $address->postal_code);
         $zone = $calc['zone'];
-        if (! $zone) {
-            throw new CheckoutException('We do not deliver to this postal code yet.');
+        if ($problem = $this->deliveryProblem($address, $zone)) {
+            throw new CheckoutException($problem);
         }
         if (! $chosenSlot || ! in_array($chosenSlot, $zone->slotList(), true)) {
             throw new CheckoutException('Please select an available delivery time slot.');
