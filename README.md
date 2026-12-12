@@ -64,6 +64,15 @@ In PowerShell, start the app with:
 
 Then open http://127.0.0.1:8000.
 
+Or use the one-step start command. It checks the database connection, creates
+any missing tables (runs pending migrations), creates the storage link if
+needed, then starts the server:
+
+```powershell
+& "C:\xampp\php\php.exe" artisan app:start
+# optional: artisan app:start --host=0.0.0.0 --port=8080
+```
+
 ### Firebase phone registration
 
 Copy the Firebase web app values into `FIREBASE_API_KEY`,
