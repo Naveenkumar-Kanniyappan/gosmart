@@ -29,6 +29,9 @@ class Product extends Model
 
     public function hasVariants(): bool
     {
-        return $this->activeVariants()->exists();
+        // Reuse an eager-loaded relation (cart, checkout) instead of one query per product.
+        return $this->relationLoaded('activeVariants')
+            ? $this->activeVariants->isNotEmpty()
+            : $this->activeVariants()->exists();
     }
 }
