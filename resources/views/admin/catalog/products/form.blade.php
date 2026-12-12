@@ -43,7 +43,7 @@
                 <hr><h2 class="h5">Additional image gallery</h2>
                 <div class="d-flex flex-wrap gap-3">
                     @foreach($product->images as $image)
-                        <div class="border rounded p-2"><img src="{{ asset('storage/'.$image->path) }}" alt="" style="width:100px;height:80px;object-fit:cover"><form method="POST" action="{{ route('admin.products.images.destroy', [$product, $image]) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger mt-2 w-100" type="submit">Remove image</button></form></div>
+                        <div class="border rounded p-2"><img src="{{ asset(str_starts_with($image->path, 'assets/') || str_starts_with($image->path, 'storage/') || str_starts_with($image->path, 'http') ? $image->path : 'storage/'.$image->path) }}" alt="" style="width:100px;height:80px;object-fit:cover"><form method="POST" action="{{ route('admin.products.images.destroy', [$product, $image]) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger mt-2 w-100" type="submit">Remove image</button></form></div>
                     @endforeach
                 </div>
             @endif
