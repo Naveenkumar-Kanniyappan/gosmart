@@ -1,0 +1,274 @@
+/* Admin area: section nav (all admin pages) and dashboard. Uses theme tokens from style.css. */
+
+/* Section nav — deliberately not .btn, because the global .btn rules force a filled primary style. */
+.admin-nav {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  margin-bottom: 1.75rem;
+  background: var(--white);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  flex-wrap: wrap;
+}
+
+/* Phones: one swipeable row instead of a tall wrapped block. */
+@media (max-width: 767.98px) {
+  .admin-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .admin-nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.admin-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #4b5563;
+}
+
+.admin-nav__link i {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.admin-nav__link:hover {
+  background: var(--light-gray);
+  color: var(--dark-gray);
+}
+
+.admin-nav__link.is-active {
+  background: rgba(var(--primary-color-rgb), 0.1);
+  color: var(--primary-color);
+}
+
+.admin-nav__link:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 1px;
+}
+
+/* Page header */
+.admin-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-page-header__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.admin-page-header__title {
+  margin: 2px 0 0;
+  font-size: 1.75rem;
+}
+
+/* Stat cards */
+.admin-stat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.1rem 1.25rem;
+  background: var(--white);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  color: var(--text-color);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+a.admin-stat:hover {
+  color: var(--text-color);
+  border-color: rgba(var(--primary-color-rgb), 0.45);
+  box-shadow: 0 6px 16px rgba(16, 24, 40, 0.08);
+  transform: translateY(-2px);
+}
+
+.admin-stat__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-stat__label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.admin-stat__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(var(--primary-color-rgb), 0.1);
+  color: var(--primary-color);
+}
+
+.admin-stat__value {
+  margin-top: 0.75rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--dark-gray);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.admin-stat__hint {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.admin-stat--alert {
+  border-color: rgba(220, 53, 69, 0.35);
+}
+
+.admin-stat--alert .admin-stat__icon {
+  background: rgba(220, 53, 69, 0.1);
+  color: var(--danger-color);
+}
+
+.admin-stat--alert .admin-stat__hint {
+  color: var(--danger-color);
+  font-weight: 600;
+}
+
+/* Panel (card with header) */
+.admin-panel {
+  background: var(--white);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  overflow: hidden;
+}
+
+.admin-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.admin-panel__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-table {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.admin-table thead th {
+  padding: 0.7rem 1.25rem;
+  background: var(--light-gray);
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.admin-table tbody td {
+  padding: 0.85rem 1.25rem;
+  vertical-align: middle;
+  border-color: #f0f1f4;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-table tbody tr:hover td {
+  background: #fafbfd;
+}
+
+.admin-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Status pills */
+.admin-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: #f1f3f6;
+  color: #4b5563;
+}
+
+.admin-pill--info {
+  background: rgba(var(--primary-color-rgb), 0.1);
+  color: var(--primary-color);
+}
+
+.admin-pill--success {
+  background: #e7f6ec;
+  color: #1e7b3c;
+}
+
+.admin-pill--warning {
+  background: #fdf3e1;
+  color: #9a5b00;
+}
+
+.admin-pill--danger {
+  background: rgba(220, 53, 69, 0.1);
+  color: var(--danger-color);
+}
+
+.admin-empty {
+  padding: 3rem 1.25rem;
+  text-align: center;
+  color: #6b7280;
+}
+
+.admin-empty i {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 1.75rem;
+  opacity: 0.5;
+}

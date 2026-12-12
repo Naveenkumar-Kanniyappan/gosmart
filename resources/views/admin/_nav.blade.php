@@ -1,14 +1,28 @@
-<nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Admin sections">
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.dashboard') }}">Dashboard</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.orders.index') }}">Orders &amp; tracking</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.products.index') }}">Products</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.categories.index') }}">Categories</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.brands.index') }}">Brands</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.pincodes.index') }}">Delivery zones</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.banners.index') }}">Banners</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.testimonials.index') }}">Testimonials</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.settings.edit') }}">Store settings</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.customers.index') }}">Customers</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.sellers.index') }}">Sellers</a>
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.wholesale.requests') }}">Wholesale requests</a>
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}">
+@endpush
+@php
+    // [route, active pattern, label, icon]
+    $adminNavLinks = [
+        ['admin.dashboard', 'admin.dashboard', 'Dashboard', 'fa-gauge-high'],
+        ['admin.orders.index', 'admin.orders.*', 'Orders & tracking', 'fa-receipt'],
+        ['admin.products.index', 'admin.products.*', 'Products', 'fa-box-open'],
+        ['admin.categories.index', 'admin.categories.*', 'Categories', 'fa-layer-group'],
+        ['admin.brands.index', 'admin.brands.*', 'Brands', 'fa-tags'],
+        ['admin.pincodes.index', 'admin.pincodes.*', 'Delivery zones', 'fa-location-dot'],
+        ['admin.banners.index', 'admin.banners.*', 'Banners', 'fa-images'],
+        ['admin.testimonials.index', 'admin.testimonials.*', 'Testimonials', 'fa-quote-left'],
+        ['admin.settings.edit', 'admin.settings.*', 'Store settings', 'fa-gear'],
+        ['admin.customers.index', 'admin.customers.*', 'Customers', 'fa-users'],
+        ['admin.sellers.index', 'admin.sellers.*', 'Sellers', 'fa-user-tie'],
+        ['admin.wholesale.requests', 'admin.wholesale.*', 'Wholesale requests', 'fa-handshake'],
+    ];
+@endphp
+<nav class="admin-nav" aria-label="Admin sections">
+    @foreach($adminNavLinks as [$route, $pattern, $label, $icon])
+        @php($active = request()->routeIs($pattern))
+        <a class="admin-nav__link {{ $active ? 'is-active' : '' }}" href="{{ route($route) }}" @if($active) aria-current="page" @endif>
+            <i class="fas {{ $icon }}" aria-hidden="true"></i>{{ $label }}
+        </a>
+    @endforeach
 </nav>
