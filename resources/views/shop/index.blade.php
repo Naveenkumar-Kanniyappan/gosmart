@@ -1,34 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Shop | ' . config('app.name', 'Gosgmart'))
 @push('styles')
-<style>
-    .shop-category-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 10px; margin: 0 auto; }
-    .shop-category-item { flex: 0 0 calc(100% / 5); max-width: calc(100% / 5); min-width: 90px; text-align: center; }
-    .shop-category-link { display: inline-flex; flex-direction: column; align-items: center; text-decoration: none; }
-    .shop-category-circle { width: 76px; height: 76px; overflow: hidden; border: 1px solid #f0f0f0; border-radius: 50%; background: #f5f5f5; box-shadow: 0 4px 12px rgba(0, 0, 0, .06); }
-    .shop-category-circle img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .shop-category-name { margin: 8px 0 0; color: #1d1d1d; font-family: Georgia, 'Times New Roman', serif; font-size: .85rem; font-weight: 700; line-height: 1.3; }
-    .product-filter-panel { min-height: 430px; padding: 18px 18px 12px; border: 1px solid #e5e7eb; border-radius: 14px; background: #f8f8f8; box-shadow: 0 4px 18px rgba(17, 24, 39, .06); font-family: 'Segoe UI', Arial, sans-serif; }
-    .product-filter-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid #dfe3e8; }
-    .product-filter-title { display: flex; align-items: center; gap: 10px; color: #1c3f6e; font-size: 1.05rem; font-weight: 700; }
-    .filter-icon { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; color: #0d4d77; }
-    .filter-icon svg { width: 22px; height: 22px; stroke: currentColor; }
-    .product-filter-reset { color: #1a5bb8; font-size: .85rem; font-weight: 600; text-decoration: none; }
-    .product-filter-section { padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid #dfe3e8; }
-    .product-filter-section:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
-    .product-filter-label { margin-bottom: 12px; color: #374151; font-size: .82rem; font-weight: 700; letter-spacing: .04em; }
-    .product-filter-option { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; color: #4b5563; font-size: .9rem; }
-    .product-filter-option input { accent-color: var(--primary-color); }
-    .product-filter-price-row { display: flex; justify-content: space-between; align-items: center; }
-    .product-filter-price-value { color: #1c3f6e; font-weight: 700; }
-    .product-filter-range { width: 100%; accent-color: var(--primary-color); }
-    .shop-product-grid .product-card { margin-bottom: 24px; }
-    @media (max-width: 991.98px) { .shop-filter-sidebar { display: none; } }
-    @media (max-width: 575.98px) {
-        .shop-category-item { flex-basis: calc(100% / 3); max-width: calc(100% / 3); }
-        .shop-category-circle { width: 68px; height: 68px; }
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('assets/css/shop.css') }}">
 @endpush
 @section('content')
 @php($selectedMaxPrice = max(100, min(2000, (int) request('max_price', 2000))))
