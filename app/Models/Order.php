@@ -18,6 +18,20 @@ class Order extends Model
         'grand_total' => 'decimal:2',
     ];
 
+    /** Fulfilment steps shown as a progress tracker; "cancelled" is outside this flow. */
+    public const PROGRESS_STEPS = ['pending' => 'Order placed', 'processing' => 'Processing', 'shipped' => 'Shipped', 'delivered' => 'Delivered'];
+
+    /** Badge tone for the order status (matches Bootstrap's contextual colours). */
+    public function statusTone(): string
+    {
+        return match ($this->status) {
+            'delivered' => 'success',
+            'cancelled' => 'danger',
+            'shipped', 'processing' => 'info',
+            default => 'warning',
+        };
+    }
+
     public function items() { return $this->hasMany(OrderItem::class); }
     public function user() { return $this->belongsTo(User::class); }
     public function trackingEvents() { return $this->hasMany(DeliveryTracking::class); }
