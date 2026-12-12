@@ -209,6 +209,16 @@ a:hover {
   width: calc(100% - 28px);
 }
 
+/* Pill menus (seller portal): the header link colours above would make the active pill blue-on-blue. */
+.nav-pills .nav-link.active {
+  background-color: var(--primary-color);
+  color: var(--white) !important;
+}
+
+.nav-pills .nav-link::after {
+  display: none;
+}
+
 .nav-caret {
   margin-left: 6px;
   font-size: 10px;
@@ -597,6 +607,15 @@ a:hover {
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 10px rgba(var(--primary-color-rgb), 0.25);
+}
+
+/* Shared look only: page buttons size to their label; add .w-100 where a full-width button is wanted. */
+.btn-primary-custom,
+.btn-secondary-custom {
+  display: inline-flex;
+  width: auto;
+  margin-top: 0;
+  padding: 10px 24px;
 }
 
 .product-card .btn-add-cart:hover,

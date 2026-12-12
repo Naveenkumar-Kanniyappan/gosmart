@@ -12,7 +12,7 @@
 </div>
 <section class="contact-section-wrapper">
     <div class="container">
-        <div class="row g-5 align-items-center">
+        <div class="row g-4 g-lg-5 align-items-center">
             <div class="col-lg-7">
                 <div class="form-box">
                     <h3>Send Us A <span>Message</span></h3>

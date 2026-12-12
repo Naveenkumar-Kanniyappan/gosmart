@@ -15,7 +15,13 @@
         ['admin.settings.edit', 'admin.settings.*', 'Store settings', 'fa-gear'],
         ['admin.customers.index', 'admin.customers.*', 'Customers', 'fa-users'],
         ['admin.sellers.index', 'admin.sellers.*', 'Sellers', 'fa-user-tie'],
-        ['admin.wholesale.requests', 'admin.wholesale.*', 'Wholesale requests', 'fa-handshake'],
+        ['admin.wholesale.requests', 'admin.wholesale.*', 'Wholesale', 'fa-handshake'],
+    ];
+    $wholesaleNavLinks = [
+        ['admin.wholesale.requests', 'admin.wholesale.requests*', 'Requests'],
+        ['admin.wholesale.products', 'admin.wholesale.products*', 'Products'],
+        ['admin.wholesale.categories', 'admin.wholesale.categories*', 'Categories'],
+        ['admin.wholesale.orders', 'admin.wholesale.orders*', 'Orders'],
     ];
 @endphp
 <nav class="admin-nav" aria-label="Admin sections">
@@ -26,3 +32,11 @@
         </a>
     @endforeach
 </nav>
+@if(request()->routeIs('admin.wholesale.*'))
+    <nav class="admin-nav admin-nav--sub" aria-label="Wholesale sections">
+        @foreach($wholesaleNavLinks as [$route, $pattern, $label])
+            @php($active = request()->routeIs($pattern))
+            <a class="admin-nav__link {{ $active ? 'is-active' : '' }}" href="{{ route($route) }}" @if($active) aria-current="page" @endif>{{ $label }}</a>
+        @endforeach
+    </nav>
+@endif
