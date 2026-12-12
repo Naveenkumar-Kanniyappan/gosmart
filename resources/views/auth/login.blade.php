@@ -8,10 +8,6 @@
                 <div class="card-body p-4 p-md-5">
                     <h3 class="fw-bold mb-4 text-center">Welcome <span class="text-primary">Back</span></h3>
 
-                    @if(session('password_reset'))
-                        <div class="alert alert-success">{{ session('password_reset') }}</div>
-                    @endif
-
                     <form method="POST" action="{{ route('login') }}">
                         @csrf
                         <div class="mb-3">
@@ -21,8 +17,11 @@
                         </div>
                         <div class="mb-4">
                             <label class="form-label" for="password">Password</label>
-                            <input id="password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="current-password" required>
-                            @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <div class="input-group has-validation">
+                                <input id="password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="current-password" required>
+                                <button class="btn btn-outline-secondary" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button>
+                                @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
                         </div>
                         <button type="submit" class="btn btn-primary-custom w-100 mb-3">Login</button>
                     </form>

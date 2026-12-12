@@ -218,6 +218,19 @@
         </div>
     </footer>
     <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>
+    <script>
+        // Show/hide password: any <button data-password-toggle aria-controls="inputId"> works on every page.
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-password-toggle]');
+            const input = button && document.getElementById(button.getAttribute('aria-controls'));
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            button.setAttribute('aria-pressed', show);
+            button.querySelector('i').className = show ? 'far fa-eye-slash' : 'far fa-eye';
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>
