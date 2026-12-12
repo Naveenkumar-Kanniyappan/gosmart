@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -16,6 +19,9 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    private const EMAIL_TAKEN = 'Email already used. Please login or use a different email.';
+    private const PHONE_TAKEN = 'Mobile number already used. Please login or use a different number.';
+
     public function showLogin()
     {
         return view('auth.login');
@@ -31,13 +37,17 @@ class AuthController extends Controller
         $field = filter_var($credentials['login'], FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
         $user = User::where($field, $credentials['login'])->first();
 
-        if ($user && ! $user->is_active) {
-            return back()->withErrors(['login' => 'This account is inactive.'])->onlyInput('login');
-        }
-        if (! Auth::attempt([$field => $credentials['login'], 'password' => $credentials['password']], $request->boolean('remember'))) {
+        // Check the password before is_active, so "inactive" is only shown to someone who knows the password.
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             return back()->withErrors(['login' => 'Invalid email or password.'])->onlyInput('login');
         }
+        if (! $user->is_active) {
+            return back()->withErrors(['login' => 'This account is inactive.'])->onlyInput('login');
+        }
 
+        // Reuse the already-loaded user (one query, one hash check); keep Auth::attempt's rehash-on-login behaviour.
+        Auth::getProvider()->rehashPasswordIfRequired($user, ['password' => $credentials['password']]);
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
         if ($request->user()->isAdmin()) {
@@ -63,11 +73,10 @@ class AuthController extends Controller
     public function sendResetLink(Request $request)
     {
         $credentials = $request->validate(['email' => ['required', 'email', 'max:255']]);
-        $status = Password::sendResetLink($credentials);
+        Password::sendResetLink($credentials);
 
-        return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', __($status))
-            : back()->withErrors(['email' => __($status)]);
+        // Same reply for unknown, throttled and valid emails, so this form can't be used to discover accounts.
+        return back()->with('status', 'If an account exists for that email, we have sent a password reset link.');
     }
 
     public function showResetPassword(string $token)
@@ -103,7 +112,7 @@ class AuthController extends Controller
             'firebase_id_token' => ['required', 'string', 'max:8192'],
             'full_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:254'],
-            'password' => ['required', 'string', 'min:6', 'same:confirm_password'],
+            'password' => ['required', 'string', 'min:8', 'same:confirm_password'],
             'confirm_password' => ['required', 'string'],
             'postal_code' => ['required', 'digits:6'],
             'building_name' => ['required', 'string', 'max:255'],
@@ -123,19 +132,46 @@ class AuthController extends Controller
 
         $email = mb_strtolower(trim($data['email']));
         if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
-            throw ValidationException::withMessages([
-                'email' => 'Email already used. Please login or use a different email.',
-            ]);
+            throw ValidationException::withMessages(['email' => self::EMAIL_TAKEN]);
         }
         if ($this->phoneExists($data['phone'])) {
-            throw ValidationException::withMessages([
-                'phone' => 'Mobile number already used. Please login or use a different number.',
-            ]);
+            throw ValidationException::withMessages(['phone' => self::PHONE_TAKEN]);
         }
 
         $this->verifyFirebasePhoneToken($data['firebase_id_token'], $data['phone']);
 
-        $user = DB::transaction(function () use ($data, $email) {
+        // The checks above can race with a parallel signup: lock on the phone and re-check it, and let the
+        // users.email unique index catch a duplicate email instead of surfacing a 500.
+        try {
+            $user = Cache::lock('register-phone:'.preg_replace('/\D+/', '', $data['phone']), 10)
+                ->block(5, fn () => $this->createCustomer($data, $email));
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['phone' => 'Registration is busy. Please try again.']);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => self::EMAIL_TAKEN]);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Registration successful!',
+                'redirect' => route('shop'),
+            ]);
+        }
+
+        return redirect()->route('shop')->with('status', 'Registration successful!');
+    }
+
+    private function createCustomer(array $data, string $email): User
+    {
+        if ($this->phoneExists($data['phone'])) {
+            throw ValidationException::withMessages(['phone' => self::PHONE_TAKEN]);
+        }
+
+        return DB::transaction(function () use ($data, $email) {
             $user = User::create([
                 'name' => trim($data['full_name']),
                 'email' => $email,
@@ -158,19 +194,6 @@ class AuthController extends Controller
 
             return $user;
         });
-
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Registration successful!',
-                'redirect' => route('shop'),
-            ]);
-        }
-
-        return redirect()->route('shop')->with('status', 'Registration successful!');
     }
 
     public function checkRegistrationAvailability(Request $request)
@@ -247,12 +270,14 @@ class AuthController extends Controller
 
     private function phoneExists(string $phone): bool
     {
-        $normalizedPhone = preg_replace('/\D+/', '', $phone);
-
+        // Phones elsewhere are free-form ("+65 8821-2377"), so compare digits only, but inside the DB with a
+        // single EXISTS instead of loading every user's phone into PHP.
         return User::query()
-            ->whereNotNull('phone')
-            ->pluck('phone')
-            ->contains(fn ($existingPhone) => preg_replace('/\D+/', '', $existingPhone) === $normalizedPhone);
+            ->whereRaw(
+                "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, '+', ''), ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') = ?",
+                [preg_replace('/\D+/', '', $phone)]
+            )
+            ->exists();
     }
 
     private function verifyFirebasePhoneToken(string $idToken, string $expectedPhone): void

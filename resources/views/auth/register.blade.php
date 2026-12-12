@@ -221,12 +221,12 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="password">Password *</label>
-                    <input id="password" type="password" class="form-control step2-input" name="password" placeholder="Min 6 characters" autocomplete="new-password" required>
+                    <div class="input-group"><input id="password" type="password" class="form-control step2-input" name="password" placeholder="Min 8 characters" autocomplete="new-password" minlength="8" required><button class="btn btn-outline-secondary" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button></div>
                     <div class="error-message"></div>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="confirmPassword">Confirm Password *</label>
-                    <input id="confirmPassword" type="password" class="form-control step2-input" name="confirm_password" placeholder="Repeat password" autocomplete="new-password" required>
+                    <div class="input-group"><input id="confirmPassword" type="password" class="form-control step2-input" name="confirm_password" placeholder="Repeat password" autocomplete="new-password" required><button class="btn btn-outline-secondary" type="button" data-password-toggle aria-controls="confirmPassword" aria-label="Show password" aria-pressed="false"><i class="far fa-eye" aria-hidden="true"></i></button></div>
                     <div class="error-message"></div>
                 </div>
 
@@ -312,8 +312,8 @@
                 error = 'This field is required';
             } else if (input.name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value)) {
                 error = 'Enter a valid email address';
-            } else if (input.name === 'password' && input.value.length < 6) {
-                error = 'Password must be at least 6 characters';
+            } else if (input.name === 'password' && input.value.length < 8) {
+                error = 'Password must be at least 8 characters';
             } else if (input.name === 'confirm_password' && input.value !== document.querySelector('[name="password"]').value) {
                 error = 'Passwords do not match';
             } else if (input.name === 'phone_local') {
