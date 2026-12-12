@@ -27,13 +27,17 @@ class CheckoutController extends Controller
             return redirect()->route('cart')->withErrors(['checkout' => $e->getMessage()]);
         }
 
-        $slots = $calc['zone']?->slotList() ?? [];
+        // Same rule the payment step enforces, shown up front instead of after clicking PayPal.
+        $deliveryProblem = $this->checkout->deliveryProblem($address, $calc['zone']);
+        $calc['items']->loadMissing('product.images'); // thumbnails only; products are already loaded
 
         return view('shop.checkout', [
             'address' => $address,
             'calc' => $calc,
-            'slots' => $slots,
+            'slots' => $calc['zone']?->slotList() ?? [],
+            'deliveryProblem' => $deliveryProblem,
             'paypalClientId' => config('paypal.client_id'),
+            'currency' => config('paypal.currency'),
         ]);
     }
 }
