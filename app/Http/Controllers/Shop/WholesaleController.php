@@ -106,7 +106,7 @@ class WholesaleController extends Controller
             'total_sales' => (float) $deliveredOrders->sum('subtotal'),
         ];
         $customers = $orders->filter(fn ($order) => $order->customer_email || $order->customer_phone)
-            ->unique(fn ($order) => strtolower($order->customer_email ?: $order->customer_phone))
+            ->groupBy(fn ($order) => strtolower($order->customer_email ?: $order->customer_phone))
             ->values();
         $monthlyReport = $deliveredOrders->groupBy(fn ($order) => $order->created_at->format('Y-m'))
             ->map(fn ($monthOrders, $month) => [
