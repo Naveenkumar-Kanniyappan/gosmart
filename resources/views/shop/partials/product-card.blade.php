@@ -36,7 +36,7 @@
         </a>
     @endauth
 
-    <a href="{{ route('product.show', $product) }}" aria-label="View {{ $product->name }}">
+    <a class="product-card-image" href="{{ route('product.show', $product) }}" aria-label="View {{ $product->name }}">
         <img src="{{ $imageUrl }}" alt="{{ $product->name }}" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('assets/assets/products/placeholder.svg') }}'">
     </a>
     <div class="card-body">

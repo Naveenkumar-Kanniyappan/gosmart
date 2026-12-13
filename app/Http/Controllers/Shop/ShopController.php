@@ -81,7 +81,7 @@ class ShopController extends Controller
             });
         }
 
-        $products = $query->latest()->paginate(12)->withQueryString();
+        $products = $query->latest()->paginate(24)->withQueryString();
         $categories = Category::where('status', true)
             ->withCount(['products' => fn ($productQuery) => $productQuery->where('status', true)])
             ->orderBy('name')

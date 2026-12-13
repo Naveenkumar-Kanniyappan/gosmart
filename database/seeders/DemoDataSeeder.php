@@ -16,6 +16,7 @@ use App\Models\WholesaleProduct;
 use App\Models\WholesaleRequest;
 use App\Models\WishlistItem;
 use App\Models\CartItem;
+use App\Models\Category;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -116,6 +117,7 @@ class DemoDataSeeder extends Seeder
         $this->adminId = User::where('role', 'admin')->value('id');
 
         Model::unguarded(fn () => DB::transaction(function () {
+            $this->seedRetailCatalog();
             $this->seedZones();
             $customers = $this->seedCustomers();
             $this->seedWishlistsAndCarts($customers);
@@ -131,6 +133,31 @@ class DemoDataSeeder extends Seeder
         $this->command?->line(env('DEMO_PASSWORD')
             ? 'Demo customers and sellers use DEMO_PASSWORD from .env.'
             : 'Demo accounts have random passwords. Set DEMO_PASSWORD in .env and re-run to log in as them.');
+    }
+
+    private function seedRetailCatalog(): void
+    {
+        foreach (self::WHOLESALE_PRODUCTS as $demoProduct) {
+            [$categoryName, $name, $sku, $price, , $stock, $image] = $demoProduct;
+            $category = Category::firstOrCreate(
+                ['slug' => Str::slug($categoryName)],
+                ['name' => $categoryName, 'status' => true],
+            );
+            $imagePath = 'assets/assets/products/'.$image;
+
+            Product::firstOrCreate(['slug' => Str::slug('demo-'.$sku)], [
+                'category_id' => $category->id,
+                'name' => $name,
+                'description' => "Demo retail listing for {$name}.",
+                'image' => is_file(public_path($imagePath)) ? $imagePath : null,
+                'original_price' => round($price * 1.15, 2),
+                'offer_price' => $price,
+                'unit_amount' => 1,
+                'unit' => 'pack',
+                'qty' => $stock,
+                'status' => true,
+            ]);
+        }
     }
 
     private function seedZones(): void
@@ -207,6 +234,12 @@ class DemoDataSeeder extends Seeder
         $variants = ProductVariant::with('product:id,name')->where('status', true)->get();
         $zones = PincodeZone::all()->keyBy('pincode');
 
+        if ($simple->isEmpty() && $variants->isEmpty()) {
+            $this->command?->warn('No active retail products or variants; skipping demo orders.');
+
+            return;
+        }
+
         foreach ($customers as $customer) {
             $address = $customer->addresses()->orderByDesc('is_default')->first();
             $zone = $zones[$address->postal_code] ?? $zones['408701'];
@@ -230,11 +263,13 @@ class DemoDataSeeder extends Seeder
                 };
 
                 $lines = [];
-                foreach ($this->pick(range(0, $simple->count() - 1), mt_rand(1, 3)) as $idx) {
-                    $p = $simple[$idx];
-                    $lines[] = ['product_id' => $p->id, 'variant_id' => null, 'product_name' => $p->name, 'variant_label' => null, 'qty' => mt_rand(1, 4), 'price' => (float) $p->offer_price];
+                if ($simple->isNotEmpty()) {
+                    foreach ($this->pick(range(0, $simple->count() - 1), mt_rand(1, 3)) as $idx) {
+                        $p = $simple[$idx];
+                        $lines[] = ['product_id' => $p->id, 'variant_id' => null, 'product_name' => $p->name, 'variant_label' => null, 'qty' => mt_rand(1, 4), 'price' => (float) $p->offer_price];
+                    }
                 }
-                if (mt_rand(0, 1) && $variants->isNotEmpty()) {
+                if ($variants->isNotEmpty() && ($simple->isEmpty() || mt_rand(0, 1))) {
                     $v = $variants[mt_rand(0, $variants->count() - 1)];
                     $lines[] = ['product_id' => $v->product_id, 'variant_id' => $v->id, 'product_name' => $v->product->name, 'variant_label' => $v->label, 'qty' => mt_rand(1, 2), 'price' => (float) $v->price];
                 }

@@ -30,6 +30,11 @@
     @stack('styles')
 </head>
 <body>
+    @if(request()->routeIs('admin.*'))
+        <div id="page-load-indicator" class="page-load-indicator" role="status" aria-label="Loading admin page">
+            <span class="page-load-indicator__spinner" aria-hidden="true"></span>
+        </div>
+    @endif
     @php
         $headerCategories = $navigationCategories
             ?? ($categories ?? \App\Models\Category::query()->where('status', true)->orderBy('name')->get(['name', 'slug']));
@@ -120,7 +125,7 @@
     <main>
         @unless(View::hasSection('inline-alerts'))
             @if(session('status'))
-                <div class="container mt-3"><div class="alert alert-success">{{ session('status') }}</div></div>
+                <div class="container mt-3"><div class="alert alert-success" role="status">{{ session('status') }}</div></div>
             @endif
             @if($errors->any())
                 <div class="container mt-3">
@@ -214,6 +219,22 @@
             if (el.dataset.local !== 'date') Object.assign(options, {hour: 'numeric', minute: '2-digit', hour12: true});
             el.textContent = new Intl.DateTimeFormat('en-GB', options).format(date);
             el.title = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        });
+
+        @if(request()->routeIs('admin.*'))
+            const pageLoader = document.getElementById('page-load-indicator');
+            window.setTimeout(() => {
+                if (!pageLoader) return;
+                pageLoader.classList.add('is-hidden');
+                pageLoader.setAttribute('aria-hidden', 'true');
+            }, 2000);
+        @endif
+
+        document.querySelectorAll('.alert-success').forEach((alert) => {
+            window.setTimeout(() => {
+                alert.classList.add('is-dismissing');
+                window.setTimeout(() => alert.remove(), 250);
+            }, 2000);
         });
     </script>
     @stack('scripts')

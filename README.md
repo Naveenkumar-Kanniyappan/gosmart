@@ -3,9 +3,9 @@
 ## Status
 
 The Laravel port uses the client ZIP's storefront styling, logo, home sections,
-product cards, and Firebase phone-verification registration flow. Registration
-verifies Firebase tokens server-side before creating the customer and delivery
-address.
+product cards, and Firebase phone verification for registration and customer
+login. Firebase tokens are verified server-side before creating an account or
+completing a login.
 
 ### Done
 - Migrations: users, categories, brands, products, product images, variants,
@@ -17,7 +17,8 @@ address.
 - `PayPalClient` + `PayPalController`: verifies the PayPal order amount BEFORE
   capture, captures, then writes the order. If the DB write fails after capture,
   a `payment_incidents` row is stored and logged (fixes the original rollback gap).
-- Auth (login by email or username, Firebase phone-OTP registration, logout)
+- Auth (email/username and password login, Firebase phone-OTP registration,
+  customer login verification, logout)
   with Laravel's password hashing.
 - Client-style storefront: rotating banners, best-selling products, deals,
   recommendations, testimonials, shop filters, product gallery, cart, and
@@ -73,22 +74,35 @@ needed, then starts the server:
 # optional: artisan app:start --host=0.0.0.0 --port=8080
 ```
 
-### Firebase phone registration
+### Firebase phone registration and login
 
-Copy the Firebase web app values into `FIREBASE_API_KEY`,
+The client's Firebase web app configuration is prefilled in `.env.example`.
+If you use a different Firebase project, update `FIREBASE_API_KEY`,
 `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_STORAGE_BUCKET`,
 `FIREBASE_MESSAGING_SENDER_ID`, and `FIREBASE_APP_ID` in `.env`. Enable Phone
 Authentication in Firebase, and authorize the local development domain in
-Firebase Authentication settings. `FIREBASE_API_KEY` and the web app config are
-public client configuration; do not put Firebase service-account credentials
-in these variables.
+Firebase Authentication settings. These are public web app settings; do not
+put Firebase service-account credentials in these variables.
+
+Firebase Phone Auth sends a six-digit OTP; the code length and Firebase's
+expiration are controlled by Firebase. Customer sign-in requires a saved phone
+number. The resend button uses a 60-second countdown. Staff accounts and
+customers without a saved phone keep the existing password-only login.
 
 Create the initial admin after setting `ADMIN_EMAIL` and `ADMIN_PASSWORD` in
 `.env`, then run `& "C:\xampp\php\php.exe" artisan db:seed`.
 
+To populate the retail shop page and wholesale portal with demo products,
+set `DEMO_PASSWORD` in `.env` and run
+`& "C:\xampp\php\php.exe" artisan db:seed --class=DemoDataSeeder`.
+
 ## Security notes
-- Rotate any PayPal or mail credentials that were included in the original
-  sample environment file; the committed `.env.example` now uses placeholders.
+- Admins can manage `.env` settings from Admin → Credentials. Secret values are
+  masked; changing `APP_KEY` can invalidate sessions and encrypted data, and
+  the development server may restart automatically after a `.env` change.
+- `.env.example` contains no database, mail, or PayPal secrets. The client ZIP
+  itself contains PayPal and SMTP credentials; rotate those credentials if the
+  archive has been shared outside the trusted project team.
 - The old destructive scripts (`seed_db.php`, `setup_products.php`, `fix_*.php`,
   `test_*.php`, `debug_*.php`) are intentionally NOT ported.
 - Firebase web config is public by design; move its values to `.env`.

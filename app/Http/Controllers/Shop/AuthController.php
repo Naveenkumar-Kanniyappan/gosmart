@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Auth;
@@ -21,14 +23,26 @@ class AuthController extends Controller
 {
     private const EMAIL_TAKEN = 'Email already used. Please login or use a different email.';
     private const PHONE_TAKEN = 'Mobile number already used. Please login or use a different number.';
+    private const PENDING_LOGIN_KEYS = [
+        'auth.pending_login.user_id',
+        'auth.pending_login.phone',
+        'auth.pending_login.started_at',
+        'auth.pending_login.remember',
+    ];
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
-        return view('auth.login');
+        $pendingUser = $this->pendingLoginUser($request);
+
+        return view('auth.login', [
+            'pendingLoginPhone' => $pendingUser ? $request->session()->get('auth.pending_login.phone') : null,
+        ]);
     }
 
     public function login(Request $request)
     {
+        $request->session()->forget(self::PENDING_LOGIN_KEYS);
+
         $credentials = $request->validate([
             'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
@@ -39,25 +53,78 @@ class AuthController extends Controller
 
         // Check the password before is_active, so "inactive" is only shown to someone who knows the password.
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Invalid email or password.'], 422);
+            }
+
             return back()->withErrors(['login' => 'Invalid email or password.'])->onlyInput('login');
         }
         if (! $user->is_active) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'This account is inactive.'], 422);
+            }
+
             return back()->withErrors(['login' => 'This account is inactive.'])->onlyInput('login');
         }
 
         // Reuse the already-loaded user (one query, one hash check); keep Auth::attempt's rehash-on-login behaviour.
         Auth::getProvider()->rehashPasswordIfRequired($user, ['password' => $credentials['password']]);
-        Auth::login($user, $request->boolean('remember'));
-        $request->session()->regenerate();
 
-        if ($request->user()->isAdmin()) {
-            return redirect()->intended(route('admin.dashboard'));
-        }
-        if ($request->user()->role === 'wholesale_seller') {
-            return redirect()->intended(route('wholesale.dashboard'));
+        if ($user->role === 'customer' && filled($user->phone)) {
+            $phone = $this->normalizeFirebasePhone($user->phone);
+            if ($phone === null) {
+                $message = 'Your saved phone number cannot receive OTP. Update it to a valid +65 or +91 number and try again.';
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $message], 422);
+                }
+
+                return back()->withErrors(['login' => $message])->onlyInput('login');
+            }
+
+            $request->session()->put([
+                'auth.pending_login.user_id' => $user->getKey(),
+                'auth.pending_login.phone' => $phone,
+                'auth.pending_login.started_at' => now()->timestamp,
+                'auth.pending_login.remember' => $request->boolean('remember'),
+            ]);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => 'otp_required',
+                    'phone' => $phone,
+                ]);
+            }
+
+            return redirect()->route('login')->with('status', 'Password accepted. Verify your phone number to finish signing in.');
         }
 
-        return redirect()->intended(route('home'));
+        return $this->completeLogin($request, $user, $request->boolean('remember'));
+    }
+
+    public function verifyLoginOtp(Request $request): JsonResponse|RedirectResponse
+    {
+        $data = $request->validate([
+            'firebase_id_token' => ['required', 'string', 'max:8192'],
+        ]);
+        $user = $this->pendingLoginUser($request);
+        $expectedPhone = $request->session()->get('auth.pending_login.phone');
+
+        if (! $user || ! is_string($expectedPhone)) {
+            $request->session()->forget(self::PENDING_LOGIN_KEYS);
+            $message = 'Login verification expired. Enter your password again.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return redirect()->route('login')->withErrors(['login' => $message]);
+        }
+
+        $this->verifyFirebasePhoneToken($data['firebase_id_token'], $expectedPhone);
+        $remember = (bool) $request->session()->get('auth.pending_login.remember', false);
+        $request->session()->forget(self::PENDING_LOGIN_KEYS);
+
+        return $this->completeLogin($request, $user, $remember);
     }
 
     public function showRegister()
@@ -279,6 +346,83 @@ class AuthController extends Controller
                 [preg_replace('/\D+/', '', $phone)]
             )
             ->exists();
+    }
+
+    private function pendingLoginUser(Request $request): ?User
+    {
+        $userId = $request->session()->get('auth.pending_login.user_id');
+        $startedAt = $request->session()->get('auth.pending_login.started_at');
+        $storedPhone = $request->session()->get('auth.pending_login.phone');
+
+        if (! $userId
+            || ! is_numeric($startedAt)
+            || now()->timestamp - (int) $startedAt > 600
+            || (int) $startedAt > now()->timestamp
+            || ! is_string($storedPhone)) {
+            $request->session()->forget(self::PENDING_LOGIN_KEYS);
+
+            return null;
+        }
+
+        $user = User::find($userId);
+        if (! $user
+            || ! $user->is_active
+            || $user->role !== 'customer'
+            || $this->normalizeFirebasePhone($user->phone) !== $storedPhone) {
+            $request->session()->forget(self::PENDING_LOGIN_KEYS);
+
+            return null;
+        }
+
+        return $user;
+    }
+
+    private function normalizeFirebasePhone(?string $phone): ?string
+    {
+        $phone = trim((string) $phone);
+        $digits = preg_replace('/\D+/', '', $phone);
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($phone, '+')) {
+            if (preg_match('/^65\d{8}$/', $digits) === 1 || preg_match('/^91[6-9]\d{9}$/', $digits) === 1) {
+                return '+'.$digits;
+            }
+
+            return null;
+        }
+
+        if (preg_match('/^\d{8}$/', $digits) === 1) {
+            return '+65'.$digits;
+        }
+
+        if (preg_match('/^[6-9]\d{9}$/', $digits) === 1 && preg_match('/^65\d{8}$/', $digits) !== 1) {
+            return '+91'.$digits;
+        }
+
+        return null;
+    }
+
+    private function completeLogin(Request $request, User $user, bool $remember): JsonResponse|RedirectResponse
+    {
+        Auth::login($user, $remember);
+        $request->session()->regenerate();
+
+        $fallback = match ($user->role) {
+            'admin' => route('admin.dashboard'),
+            'wholesale_seller' => route('wholesale.dashboard'),
+            default => route('home'),
+        };
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'status' => 'success',
+                'redirect' => $request->session()->pull('url.intended', $fallback),
+            ]);
+        }
+
+        return redirect()->intended($fallback);
     }
 
     private function verifyFirebasePhoneToken(string $idToken, string $expectedPhone): void

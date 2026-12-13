@@ -13,6 +13,8 @@
         ['admin.banners.index', 'admin.banners.*', 'Banners', 'fa-images'],
         ['admin.testimonials.index', 'admin.testimonials.*', 'Testimonials', 'fa-quote-left'],
         ['admin.settings.edit', 'admin.settings.*', 'Store settings', 'fa-gear'],
+        ['admin.credentials.index', 'admin.credentials.*', 'Credentials', 'fa-key'],
+        ['admin.accounts.index', 'admin.accounts.*', 'Login accounts', 'fa-user-shield'],
         ['admin.customers.index', 'admin.customers.*', 'Customers', 'fa-users'],
         ['admin.sellers.index', 'admin.sellers.*', 'Sellers', 'fa-user-tie'],
         ['admin.wholesale.requests', 'admin.wholesale.*', 'Wholesale', 'fa-handshake'],
