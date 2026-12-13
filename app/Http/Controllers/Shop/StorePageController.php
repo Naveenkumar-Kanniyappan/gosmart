@@ -9,6 +9,10 @@ class StorePageController extends Controller
 {
     public function show(string $page)
     {
+        if ($page === 'about') {
+            return view('pages.about');
+        }
+
         if ($page === 'contact') {
             $phone = config('shop.support_phone', '+65 88212377');
             $whatsappNumber = preg_replace('/\D+/', '', config('shop.whatsapp_number', ''))
