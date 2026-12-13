@@ -17,6 +17,6 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "config": { "optimize-autoloader": true, "preferred-install": "dist",
-        "secure-http": false,
+        "secure-http": true,
         "disable-tls": false }
 }
