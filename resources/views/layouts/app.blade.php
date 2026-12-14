@@ -12,6 +12,28 @@
         $fontKey = $siteSettings?->font_family ?: 'system';
         $fontCssName = config('store.font_css_names.'.$fontKey, 'system-ui');
         $googleFontQuery = config('store.google_font_queries.'.$fontKey);
+        $customFontName = $siteSettings?->custom_font_name;
+        $customFontPath = $siteSettings?->custom_font_path;
+        if ($fontKey === 'custom') {
+            $validCustomFontName = is_string($customFontName) && preg_match('/^[A-Za-z0-9][A-Za-z0-9 _-]{0,59}$/', $customFontName) === 1;
+            $validCustomFontPath = is_string($customFontPath) && preg_match('#^branding/fonts/[A-Za-z0-9_-]+\.(woff2?|ttf|otf)$#i', $customFontPath) === 1;
+            if ($validCustomFontName && $validCustomFontPath) {
+                $fontCssName = $customFontName;
+                $googleFontQuery = null;
+            } else {
+                $fontKey = 'system';
+                $fontCssName = 'system-ui';
+                $googleFontQuery = null;
+            }
+        }
+        $customFontUrl = $fontKey === 'custom' ? asset('storage/'.$customFontPath) : null;
+        $customFontFormat = $fontKey === 'custom' ? match (strtolower(pathinfo($customFontPath, PATHINFO_EXTENSION))) {
+            'woff2' => 'woff2',
+            'woff' => 'woff',
+            'ttf' => 'truetype',
+            'otf' => 'opentype',
+            default => null,
+        } : null;
         $themeChannels = array_map('intval', explode(',', $themeRgb));
         $sidebarColor = '#'.implode('', array_map(fn ($channel) => sprintf('%02x', (int) round($channel * 0.42)), $themeChannels));
         $headerLogo = $siteSettings?->logo
@@ -30,7 +52,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     @if(request()->routeIs('admin.*'))
-        <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}?v=20261214-4">
+        <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}?v=20261214-5">
     @endif
     @if($googleFontQuery)
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +60,9 @@
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ $googleFontQuery }}&display=swap">
     @endif
     <style>
+        @if($customFontUrl && $customFontFormat)
+        @font-face { font-family: "{{ $fontCssName }}"; src: url("{{ $customFontUrl }}") format("{{ $customFontFormat }}"); font-style: normal; font-weight: 100 900; font-display: swap; }
+        @endif
         :root { --primary-color: {{ $themeColor }}; --primary-color-rgb: {{ $themeRgb }}; --font-sans: "{{ $fontCssName }}", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --admin-sidebar-color: {{ $sidebarColor }}; }
     </style>
     @stack('styles')

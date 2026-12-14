@@ -132,15 +132,34 @@ class ContentManagementController extends Controller
 
     public function updateSettings(Request $request)
     {
+        $settings = Setting::firstOrCreate([], ['site_name' => 'Gosgmart']);
+        $fontFamilies = config('store.font_families', ['system' => 'System default']);
         $data = $request->validate([
             'site_name' => ['required', 'string', 'max:100'],
             'theme_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'font_family' => ['required', 'string', 'in:'.implode(',', array_keys(config('store.font_families')))],
+            'font_family' => ['required', 'string', 'in:'.implode(',', array_keys($fontFamilies))],
+            'custom_font_name' => ['nullable', 'required_if:font_family,custom', 'string', 'max:60', 'regex:/^[A-Za-z0-9][A-Za-z0-9 _-]*$/'],
+            'custom_font_file' => [
+                'nullable',
+                'file',
+                'mimes:woff,woff2,ttf,otf',
+                'max:4096',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request, $settings) {
+                    if ($request->input('font_family') === 'custom' && ! $settings->custom_font_path && ! $value) {
+                        $fail('Upload a WOFF, WOFF2, TTF, or OTF font file to use a custom font.');
+                    }
+                },
+            ],
             'contact_email' => ['nullable', 'email', 'max:255'],
             'logo' => ['nullable', 'image', 'max:5120'],
             'footer_logo' => ['nullable', 'image', 'max:5120'],
         ]);
-        $settings = Setting::firstOrCreate([], ['site_name' => 'Gosgmart']);
+
+        $oldCustomFontPath = $settings->custom_font_path;
+        if ($request->hasFile('custom_font_file')) {
+            $data['custom_font_path'] = $request->file('custom_font_file')->store('branding/fonts', 'public');
+        }
+        unset($data['custom_font_file']);
 
         foreach (['logo', 'footer_logo'] as $field) {
             if ($request->hasFile($field)) {
@@ -154,6 +173,10 @@ class ContentManagementController extends Controller
         }
 
         $settings->update($data);
+
+        if ($oldCustomFontPath && isset($data['custom_font_path']) && $oldCustomFontPath !== $data['custom_font_path']) {
+            Storage::disk('public')->delete($oldCustomFontPath);
+        }
 
         return back()->with('status', 'Store settings updated.');
     }

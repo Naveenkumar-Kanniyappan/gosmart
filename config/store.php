@@ -8,6 +8,7 @@ return [
         'roboto' => 'Roboto',
         'nunito' => 'Nunito',
         'open_sans' => 'Open Sans',
+        'custom' => 'Custom uploaded font',
     ],
 
     'font_css_names' => [
@@ -17,6 +18,7 @@ return [
         'roboto' => 'Roboto',
         'nunito' => 'Nunito',
         'open_sans' => 'Open Sans',
+        'custom' => 'Custom font',
     ],
 
     'google_font_queries' => [
