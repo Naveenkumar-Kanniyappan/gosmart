@@ -10,7 +10,7 @@ $basePath = dirname(__DIR__);
 // cPanel's public_html is the web root while the Git checkout stays private
 // under ~/repositories/gosmart. On local installs, use the normal project root.
 if (! is_file($basePath.'/vendor/autoload.php')) {
-    $basePath = dirname($basePath).'/repositories/gosmart';
+    $basePath .= '/repositories/gosmart';
 }
 
 require $basePath.'/vendor/autoload.php';
