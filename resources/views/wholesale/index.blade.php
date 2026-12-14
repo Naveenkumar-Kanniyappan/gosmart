@@ -1,14 +1,14 @@
 @extends('layouts.app')
 @section('title', 'Wholesale Buyers | ' . config('app.name', 'Gosgmart'))
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/wholesale.css') }}?v=20261214-2">
+<link rel="stylesheet" href="{{ asset('assets/css/wholesale.css') }}?v=20261214-3">
 @endpush
 @section('content')
 <section class="wholesale-hero text-center">
     <div class="container position-relative">
         <span class="wholesale-hero__badge">GOSGMART WHOLESALE</span>
         <h1>Bulk orders, made simple</h1>
-        <p>Tell us what your business needs and our team will help with availability, volume pricing, and delivery.</p>
+        <p>Looking to order for your business, team, or event? Tell us what you need and we’ll help check product availability and prepare an order quote.</p>
         <a href="#wholesale-request" class="btn btn-light btn-lg rounded-pill px-4 fw-bold me-2 mb-2">Request a Quote <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></a>
         @if($canViewCatalogue)
             <a href="#wholesale-catalog" class="btn btn-outline-light btn-lg rounded-pill px-4 mb-2">Browse Products</a>
@@ -20,6 +20,29 @@
             <a href="{{ route('login', ['return_to' => 'wholesale']) }}" class="btn btn-outline-light btn-lg rounded-pill px-4 mb-2">Sign in</a>
             <a href="{{ route('register', ['return_to' => 'wholesale']) }}" class="btn btn-outline-light btn-lg rounded-pill px-4 mb-2">Register as a buyer</a>
         @endif
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="text-center wholesale-section-heading mb-4">
+        <h2>A straightforward way to order in bulk</h2>
+        <p>Share your requirements and our team will follow up with the next steps.</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4"><article class="wholesale-info-card"><span class="wholesale-info-card__icon"><i class="fas fa-list-check" aria-hidden="true"></i></span><h3>Tell us what you need</h3><p>Share the products, quantities, and preferred delivery details for your order.</p></article></div>
+        <div class="col-md-4"><article class="wholesale-info-card"><span class="wholesale-info-card__icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span><h3>We’ll confirm availability</h3><p>Our team will review your request and get back to you with availability and pricing.</p></article></div>
+        <div class="col-md-4"><article class="wholesale-info-card"><span class="wholesale-info-card__icon"><i class="fas fa-truck" aria-hidden="true"></i></span><h3>Arrange your order</h3><p>Once details are confirmed, we’ll help you complete the order and coordinate delivery.</p></article></div>
+    </div>
+</section>
+
+<section class="wholesale-steps-section py-5">
+    <div class="container">
+        <div class="text-center wholesale-section-heading mb-4"><h2>How to get started</h2></div>
+        <div class="row g-4 text-center">
+            <div class="col-md-4 wholesale-step"><span class="wholesale-step__number">1</span><h3>Browse the catalogue</h3><p>Choose the products you’re interested in from our online shop.</p></div>
+            <div class="col-md-4 wholesale-step"><span class="wholesale-step__number">2</span><h3>Send your request</h3><p>Contact us with your product list, quantities, and delivery requirements.</p></div>
+            <div class="col-md-4 wholesale-step"><span class="wholesale-step__number">3</span><h3>Review the details</h3><p>We’ll respond to discuss availability, pricing, and how to place your order.</p></div>
+        </div>
     </div>
 </section>
 
