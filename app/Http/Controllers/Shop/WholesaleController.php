@@ -22,7 +22,9 @@ class WholesaleController extends Controller
             return redirect()->route('wholesale.dashboard');
         }
 
-        $canViewCatalogue = $request->user() !== null;
+        $buyerStatus = $request->user()?->wholesale_buyer_status;
+        $canViewCatalogue = $request->user()?->role === 'customer' && $buyerStatus === 'approved';
+        $canApplyForWholesale = $request->user()?->role === 'customer' && $buyerStatus === null;
         $products = $canViewCatalogue
             ? WholesaleProduct::query()
                 ->where('status', true)
@@ -33,7 +35,23 @@ class WholesaleController extends Controller
             : collect();
         $latestRequest = $request->user()?->wholesaleRequests()->latest()->first();
 
-        return view('wholesale.index', compact('products', 'latestRequest', 'canViewCatalogue'));
+        return view('wholesale.index', compact('products', 'latestRequest', 'canViewCatalogue', 'canApplyForWholesale', 'buyerStatus'));
+    }
+
+    public function apply(Request $request)
+    {
+        abort_unless($request->user()?->role === 'customer' && $request->user()->wholesale_buyer_status === null, 403);
+
+        $data = $request->validate([
+            'application_business_name' => ['required', 'string', 'max:150'],
+        ]);
+
+        $request->user()->update([
+            'wholesale_business_name' => trim($data['application_business_name']),
+            'wholesale_buyer_status' => 'pending',
+        ]);
+
+        return redirect()->route('wholesale')->with('status', 'Your wholesale buyer application has been sent for admin approval.');
     }
 
     public function submitRequest(Request $request)

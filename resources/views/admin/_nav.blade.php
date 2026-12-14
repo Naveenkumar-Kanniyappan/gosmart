@@ -15,6 +15,7 @@
         ['admin.sellers.index', 'admin.sellers.*', 'Sellers', 'fa-user-tie'],
     ];
     $wholesaleNavLinks = [
+        ['admin.wholesale.buyers', 'admin.wholesale.buyers*', 'Buyer approvals', 'fa-user-check'],
         ['admin.wholesale.requests', 'admin.wholesale.requests*', 'Requests', 'fa-inbox'],
         ['admin.wholesale.products', 'admin.wholesale.products*', 'Products', 'fa-box-open'],
         ['admin.wholesale.categories', 'admin.wholesale.categories*', 'Categories', 'fa-layer-group'],

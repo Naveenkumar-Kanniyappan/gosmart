@@ -41,40 +41,68 @@
     <div class="wholesale-catalog-heading">
         <div><span class="section-eyebrow">Gosgmart for business</span><h2>Wholesale product catalogue</h2><p>Explore available products and volume pricing.</p></div>
     </div>
-    @if(! $canViewCatalogue)
+    @if($canViewCatalogue)
+        @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
+        @if($products->isNotEmpty())
+            <div class="row g-4">
+                @foreach($products as $product)
+                    <div class="col-md-6 col-xl-4">
+                        <article class="card wholesale-catalog-card border-0 h-100">
+                            <div class="wholesale-catalog-card__image">
+                                <img src="{{ $product->images->isNotEmpty() ? asset('storage/'.$product->images->first()->image_path) : asset('assets/assets/products/placeholder.svg') }}" alt="{{ $product->name }}" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('assets/assets/products/placeholder.svg') }}'">
+                            </div>
+                            <div class="card-body">
+                                <span class="wholesale-catalog-card__category">{{ $product->category?->name ?? 'Wholesale' }} · SKU {{ $product->sku }}</span>
+                                <h3 class="wholesale-catalog-card__title">{{ $product->name }}</h3>
+                                @if($product->description)<p class="wholesale-catalog-card__description">{{ $product->description }}</p>@endif
+                                <p class="wholesale-catalog-card__price mb-1">Starting at <strong>{{ config('paypal.currency') }} {{ number_format($product->wholesale_price, 2) }}</strong></p>
+                                <p class="small text-muted mb-0">Minimum order: {{ $product->minimum_order_quantity }} · {{ $product->stock }} in stock</p>
+                                @if($product->pricingTiers->isNotEmpty())
+                                    <details class="wholesale-catalog-card__tiers"><summary>Volume prices</summary>@foreach($product->pricingTiers as $tier)<div class="small">{{ $tier->min_quantity }}{{ $tier->max_quantity ? '–'.$tier->max_quantity : '+' }} units: {{ config('paypal.currency') }} {{ number_format($tier->unit_price, 2) }} each</div>@endforeach</details>
+                                @endif
+                            </div>
+                        </article>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="wholesale-empty-state"><i class="fas fa-box-open" aria-hidden="true"></i><p>Our wholesale catalogue is being prepared. Contact us to discuss your requirements.</p><a href="#wholesale-request" class="btn btn-primary-custom rounded-pill px-4">Request a Quote</a></div>
+        @endif
+    @elseif(auth()->check() && $buyerStatus === 'pending')
+        <div class="wholesale-catalog-gate">
+            <span class="wholesale-catalog-gate__icon"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span>
+            <h3>Application awaiting approval</h3>
+            <p>Your wholesale buyer application for <strong>{{ auth()->user()->wholesale_business_name }}</strong> has been sent to our team. We’ll enable the catalogue after approval.</p>
+        </div>
+    @elseif(auth()->check() && $buyerStatus === 'rejected')
+        <div class="wholesale-catalog-gate">
+            <span class="wholesale-catalog-gate__icon"><i class="fas fa-circle-info" aria-hidden="true"></i></span>
+            <h3>Wholesale access is not approved</h3>
+            <p>Please contact our team if you need help with your application.</p>
+            <a class="btn btn-primary-custom rounded-pill px-4" href="{{ route('contact') }}">Contact us</a>
+        </div>
+    @elseif($canApplyForWholesale)
+        <div class="wholesale-catalog-gate">
+            <span class="wholesale-catalog-gate__icon"><i class="fas fa-building" aria-hidden="true"></i></span>
+            <h3>Apply for wholesale access</h3>
+            <p>Send your business name for admin review. The wholesale catalogue will appear here once your application is approved.</p>
+            <form class="mx-auto text-start" style="max-width: 440px" method="POST" action="{{ route('wholesale.apply') }}">@csrf
+                <label class="form-label" for="buyerBusinessName">Business name</label>
+                <input class="form-control mb-3 @error('application_business_name') is-invalid @enderror" id="buyerBusinessName" name="application_business_name" value="{{ old('application_business_name', auth()->user()->wholesale_business_name) }}" maxlength="150" required>
+                @error('application_business_name')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
+                <button class="btn btn-primary-custom rounded-pill px-4" type="submit">Submit for approval</button>
+            </form>
+        </div>
+    @else
         <div class="wholesale-catalog-gate">
             <span class="wholesale-catalog-gate__icon"><i class="fas fa-lock" aria-hidden="true"></i></span>
-            <h3>Sign in to view wholesale products</h3>
-            <p>Create an account or sign in to browse the complete wholesale catalogue and volume prices.</p>
+            <h3>Sign in or register for wholesale access</h3>
+            <p>Register your business for admin approval. Approved wholesale buyers can sign in to browse the full catalogue and volume prices.</p>
             <div class="d-flex flex-wrap justify-content-center gap-2">
                 <a class="btn btn-primary-custom rounded-pill px-4" href="{{ route('login', ['return_to' => 'wholesale']) }}">Sign in</a>
                 <a class="btn btn-outline-primary rounded-pill px-4" href="{{ route('register', ['return_to' => 'wholesale']) }}">Create an account</a>
             </div>
         </div>
-    @elseif($products->isNotEmpty())
-        <div class="row g-4">
-            @foreach($products as $product)
-                <div class="col-md-6 col-xl-4">
-                    <article class="card wholesale-catalog-card border-0 h-100">
-                        <div class="wholesale-catalog-card__image">
-                            <img src="{{ $product->images->isNotEmpty() ? asset('storage/'.$product->images->first()->image_path) : asset('assets/assets/products/placeholder.svg') }}" alt="{{ $product->name }}" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('assets/assets/products/placeholder.svg') }}'">
-                        </div>
-                        <div class="card-body">
-                            <span class="wholesale-catalog-card__category">{{ $product->category?->name ?? 'Wholesale' }} · SKU {{ $product->sku }}</span>
-                            <h3 class="wholesale-catalog-card__title">{{ $product->name }}</h3>
-                            @if($product->description)<p class="wholesale-catalog-card__description">{{ $product->description }}</p>@endif
-                            <p class="wholesale-catalog-card__price mb-1">Starting at <strong>{{ config('paypal.currency') }} {{ number_format($product->wholesale_price, 2) }}</strong></p>
-                            <p class="small text-muted mb-0">Minimum order: {{ $product->minimum_order_quantity }} · {{ $product->stock }} in stock</p>
-                            @if($product->pricingTiers->isNotEmpty())
-                                <details class="wholesale-catalog-card__tiers"><summary>Volume prices</summary>@foreach($product->pricingTiers as $tier)<div class="small">{{ $tier->min_quantity }}{{ $tier->max_quantity ? '–'.$tier->max_quantity : '+' }} units: {{ config('paypal.currency') }} {{ number_format($tier->unit_price, 2) }} each</div>@endforeach</details>
-                            @endif
-                        </div>
-                    </article>
-                </div>
-            @endforeach
-        </div>
-    @else
-        <div class="wholesale-empty-state"><i class="fas fa-box-open" aria-hidden="true"></i><p>Our wholesale catalogue is being prepared. Send us a quote request and tell us what you need.</p><a href="#wholesale-request" class="btn btn-primary-custom rounded-pill px-4">Request a Quote</a></div>
     @endif
 </section>
 

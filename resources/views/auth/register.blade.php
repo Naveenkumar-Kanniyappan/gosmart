@@ -70,6 +70,13 @@
                     <input id="fullName" type="text" class="form-control step2-input" name="full_name" placeholder="Your full name" maxlength="100" autocomplete="name" required>
                     <div class="error-message"></div>
                 </div>
+                @if($isWholesaleBuyerRegistration)
+                    <div class="form-group">
+                        <label class="form-label" for="wholesaleBusinessName">Business name *</label>
+                        <input id="wholesaleBusinessName" type="text" class="form-control step2-input" name="business_name" placeholder="Your registered business name" maxlength="150" required>
+                        <div class="error-message"></div>
+                    </div>
+                @endif
                 <div class="form-group">
                     <label class="form-label" for="email">Email Address *</label>
                     <input id="email" type="email" class="form-control step2-input" name="email" placeholder="your@email.com" autocomplete="email" required>

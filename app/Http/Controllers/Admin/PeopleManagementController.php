@@ -158,6 +158,33 @@ class PeopleManagementController extends Controller
         return view('admin.people.sellers', compact('sellers'));
     }
 
+    public function wholesaleBuyers(Request $request)
+    {
+        $applications = User::query()
+            ->where('role', 'customer')
+            ->whereNotNull('wholesale_buyer_status')
+            ->when(in_array($request->query('status'), ['pending', 'approved', 'rejected'], true), fn ($query) => $query->where('wholesale_buyer_status', $request->query('status')))
+            ->orderByRaw("CASE wholesale_buyer_status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")
+            ->latest()
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('admin.people.wholesale-buyers', compact('applications'));
+    }
+
+    public function updateWholesaleBuyerStatus(Request $request, User $user)
+    {
+        abort_unless($user->role === 'customer' && $user->wholesale_buyer_status !== null, 404);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['pending', 'approved', 'rejected'])],
+        ]);
+
+        $user->update(['wholesale_buyer_status' => $data['status']]);
+
+        return back()->with('status', 'Wholesale buyer access status updated.');
+    }
+
     public function storeSeller(Request $request)
     {
         $data = $request->validate([

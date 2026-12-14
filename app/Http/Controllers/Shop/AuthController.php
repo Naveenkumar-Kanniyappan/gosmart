@@ -133,11 +133,15 @@ class AuthController extends Controller
 
     public function showRegister(Request $request)
     {
-        if ($request->query('return_to') === 'wholesale') {
+        $isWholesaleBuyerRegistration = $request->query('return_to') === 'wholesale';
+        if ($isWholesaleBuyerRegistration) {
+            $request->session()->put('wholesale_buyer_registration', true);
             $request->session()->put('url.intended', route('wholesale'));
+        } else {
+            $request->session()->forget('wholesale_buyer_registration');
         }
 
-        return view('auth.register');
+        return view('auth.register', compact('isWholesaleBuyerRegistration'));
     }
 
     public function showForgotPassword()
@@ -181,7 +185,8 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        $data = $request->validate([
+        $isWholesaleBuyerRegistration = $request->session()->boolean('wholesale_buyer_registration');
+        $rules = [
             'country' => ['required', 'in:India,Singapore'],
             'phone_local' => ['required', 'string', 'max:10'],
             'phone' => ['required', 'string', 'regex:/^\+(?:65\d{8}|91[6-9]\d{9})$/'],
@@ -194,7 +199,11 @@ class AuthController extends Controller
             'building_name' => ['required', 'string', 'max:255'],
             'floor_no' => ['required', 'string', 'max:100'],
             'unit_no' => ['required', 'string', 'max:100'],
-        ]);
+        ];
+        if ($isWholesaleBuyerRegistration) {
+            $rules['business_name'] = ['required', 'string', 'max:150'];
+        }
+        $data = $request->validate($rules);
 
         $localPhone = preg_replace('/\D+/', '', $data['phone_local']);
         $expectedPhone = ($data['country'] === 'India' ? '+91' : '+65').$localPhone;
@@ -220,7 +229,7 @@ class AuthController extends Controller
         // users.email unique index catch a duplicate email instead of surfacing a 500.
         try {
             $user = Cache::lock('register-phone:'.preg_replace('/\D+/', '', $data['phone']), 10)
-                ->block(5, fn () => $this->createCustomer($data, $email));
+                ->block(5, fn () => $this->createCustomer($data, $email, $isWholesaleBuyerRegistration));
         } catch (LockTimeoutException) {
             throw ValidationException::withMessages(['phone' => 'Registration is busy. Please try again.']);
         } catch (UniqueConstraintViolationException) {
@@ -229,6 +238,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->forget('wholesale_buyer_registration');
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -241,19 +251,21 @@ class AuthController extends Controller
         return redirect($request->session()->pull('url.intended', route('shop')))->with('status', 'Registration successful!');
     }
 
-    private function createCustomer(array $data, string $email): User
+    private function createCustomer(array $data, string $email, bool $wholesaleBuyerApplication = false): User
     {
         if ($this->phoneExists($data['phone'])) {
             throw ValidationException::withMessages(['phone' => self::PHONE_TAKEN]);
         }
 
-        return DB::transaction(function () use ($data, $email) {
+        return DB::transaction(function () use ($data, $email, $wholesaleBuyerApplication) {
             $user = User::create([
                 'name' => trim($data['full_name']),
                 'email' => $email,
                 'phone' => $data['phone'],
                 'password' => Hash::make($data['password']),
                 'role' => 'customer',
+                'wholesale_business_name' => $wholesaleBuyerApplication ? trim($data['business_name']) : null,
+                'wholesale_buyer_status' => $wholesaleBuyerApplication ? 'pending' : null,
             ]);
 
             $addressLine2 = collect([
@@ -420,6 +432,7 @@ class AuthController extends Controller
         $fallback = match ($user->role) {
             'admin' => route('admin.dashboard'),
             'wholesale_seller' => route('wholesale.dashboard'),
+            'customer' => $user->wholesale_buyer_status !== null ? route('wholesale') : route('home'),
             default => route('home'),
         };
 

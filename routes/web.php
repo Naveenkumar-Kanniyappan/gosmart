@@ -35,6 +35,9 @@ Route::get('/wholesale', [WholesaleController::class, 'show'])->name('wholesale'
 Route::post('/wholesale/request', [WholesaleController::class, 'submitRequest'])
     ->middleware('throttle:10,1')
     ->name('wholesale.request');
+Route::post('/wholesale/apply', [WholesaleController::class, 'apply'])
+    ->middleware(['auth', 'throttle:10,1'])
+    ->name('wholesale.apply');
 Route::post('/wholesale/login', [WholesaleController::class, 'login'])
     ->middleware('throttle:login')
     ->name('wholesale.login');
@@ -138,6 +141,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::delete('/accounts/{user}', [PeopleManagementController::class, 'deleteAccount'])->name('accounts.destroy');
     Route::get('/sellers', [PeopleManagementController::class, 'sellers'])->name('sellers.index');
     Route::post('/sellers', [PeopleManagementController::class, 'storeSeller'])->name('sellers.store');
+    Route::get('/wholesale/buyers', [PeopleManagementController::class, 'wholesaleBuyers'])->name('wholesale.buyers');
+    Route::patch('/wholesale/buyers/{user}', [PeopleManagementController::class, 'updateWholesaleBuyerStatus'])->name('wholesale.buyers.update');
     Route::patch('/people/{user}/status', [PeopleManagementController::class, 'updateStatus'])->name('people.status');
 
     Route::get('/wholesale/requests', [WholesaleManagementController::class, 'requests'])->name('wholesale.requests');
