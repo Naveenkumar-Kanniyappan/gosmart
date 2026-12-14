@@ -29,7 +29,7 @@
     </style>
     @stack('styles')
 </head>
-<body>
+<body class="{{ request()->routeIs('admin.*') ? 'admin-body' : '' }}">
     @if(request()->routeIs('admin.*'))
         <div id="page-load-indicator" class="page-load-indicator" role="status" aria-label="Loading admin page">
             <span class="page-load-indicator__spinner" aria-hidden="true"></span>
@@ -43,7 +43,14 @@
         // Only active products, matching what the wishlist page shows.
         $headerWishlistCount = auth()->check() ? auth()->user()->wishlistItems()->whereHas('product', fn ($q) => $q->where('status', true))->count() : 0;
     @endphp
-    <div class="top-bar">
+        @if(request()->routeIs('admin.*'))
+        <header class="admin-topbar">
+            <button class="admin-topbar__toggle" type="button" id="adminSidebarToggle" aria-label="Open admin navigation" aria-controls="adminSidebar" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i></button>
+            <div class="admin-topbar__heading"><span class="admin-topbar__eyebrow">Gosgmart control panel</span><span class="admin-topbar__title">Store administration</span></div>
+            <div class="admin-topbar__actions"><span class="admin-topbar__user"><i class="fas fa-circle-user" aria-hidden="true"></i>{{ auth()->user()->name }}</span><a class="admin-topbar__store" href="{{ route('home') }}"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span>View store</span></a></div>
+        </header>
+    @else
+        <div class="top-bar">
         <div class="container d-flex justify-content-between align-items-center">
             <span><i class="far fa-clock me-2" aria-hidden="true"></i>Delivery on Next Day from 10:00 AM to 08:00 PM</span>
             <a class="top-bar-contact" href="tel:+6588212377"><i class="fas fa-phone-alt me-2" aria-hidden="true"></i>+65 88212377</a>
@@ -121,6 +128,7 @@
             </div>
         </div>
     </nav>
+    @endif
 
     <main>
         @unless(View::hasSection('inline-alerts'))
@@ -138,6 +146,7 @@
         @yield('content')
     </main>
 
+    @unless(request()->routeIs('admin.*'))
     <footer class="footer" id="contact-us">
         <div class="container">
             <div class="row g-4">
@@ -196,6 +205,7 @@
             </div>
         </div>
     </footer>
+    @endunless
     <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>
     <script>
         // Show/hide password: any <button data-password-toggle aria-controls="inputId"> works on every page.
@@ -221,6 +231,12 @@
             el.title = Intl.DateTimeFormat().resolvedOptions().timeZone;
         });
 
+        const sidebarToggle = document.getElementById('adminSidebarToggle');
+        const adminSidebar = document.getElementById('adminSidebar');
+        sidebarToggle?.addEventListener('click', () => {
+            const open = adminSidebar?.classList.toggle('is-open') ?? false;
+            sidebarToggle.setAttribute('aria-expanded', String(open));
+        });
         @if(request()->routeIs('admin.*'))
             const pageLoader = document.getElementById('page-load-indicator');
             window.setTimeout(() => {
