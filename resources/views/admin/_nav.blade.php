@@ -1,6 +1,3 @@
-@push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}">
-@endpush
 @php
     $adminNavLinks = [
         ['admin.dashboard', 'admin.dashboard', 'Dashboard', 'fa-gauge-high'],

@@ -24,6 +24,9 @@
     <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
+    @if(request()->routeIs('admin.*'))
+        <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}">
+    @endif
     <style>
         :root { --primary-color: {{ $themeColor }}; --primary-color-rgb: {{ $themeRgb }}; }
     </style>
