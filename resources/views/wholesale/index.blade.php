@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Wholesale Buyers | ' . config('app.name', 'Gosgmart'))
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/wholesale.css') }}?v=20261214-3">
+<link rel="stylesheet" href="{{ asset('assets/css/wholesale.css') }}?v=20261214-4">
 @endpush
 @section('content')
 <section class="wholesale-hero text-center">
@@ -46,6 +46,34 @@
     </div>
 </section>
 
+<section class="container py-5" id="wholesale-request">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="wholesale-card">
+                <h2 class="wholesale-section-title mb-2">Request a wholesale quote</h2>
+                <p class="text-muted mb-4">Share your business and order details. Sending a request while signed in also submits your buyer application for admin approval.</p>
+                @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
+                @if(auth()->check() && $buyerStatus === 'pending')<div class="alert alert-info" role="status">Your wholesale buyer application is awaiting admin approval.</div>@elseif(auth()->check() && $buyerStatus === 'rejected')<div class="alert alert-warning" role="status">Wholesale access was not approved. Contact us if you need help.</div>@endif
+                @if($latestRequest)<div class="alert alert-info">Your latest request status: <strong>{{ ucfirst($latestRequest->status) }}</strong>.</div>@endif
+                @if($errors->any())<div class="alert alert-danger"><p class="fw-bold mb-1">Please check these fields:</p><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+                <form method="POST" action="{{ route('wholesale.request') }}">@csrf
+                    <div class="row g-3">
+                        <div class="col-md-6"><label for="business_name" class="form-label">Business name *</label><input id="business_name" name="business_name" class="form-control" maxlength="150" required value="{{ old('business_name', auth()->user()?->wholesale_business_name) }}"></div>
+                        <div class="col-md-6"><label for="contact_name" class="form-label">Contact person *</label><input id="contact_name" name="contact_name" class="form-control" maxlength="100" required value="{{ old('contact_name', auth()->user()?->name) }}"></div>
+                        <div class="col-md-6"><label for="wholesale_phone" class="form-label">Mobile number *</label><input id="wholesale_phone" name="phone" type="tel" class="form-control" maxlength="30" required value="{{ old('phone', auth()->user()?->phone) }}"></div>
+                        <div class="col-md-6"><label for="wholesale_email" class="form-label">Email address *</label><input id="wholesale_email" name="email" type="email" class="form-control" maxlength="100" required value="{{ old('email', auth()->user()?->email) }}"></div>
+                        <div class="col-12"><label for="delivery_location" class="form-label">Business / delivery address *</label><textarea id="delivery_location" name="delivery_location" class="form-control" rows="2" maxlength="1000" required>{{ old('delivery_location') }}</textarea></div>
+                        <div class="col-12"><label for="products_requested" class="form-label">Products required *</label><textarea id="products_requested" name="products" class="form-control" rows="3" maxlength="5000" required>{{ old('products') }}</textarea></div>
+                        <div class="col-md-6"><label for="estimated_quantity" class="form-label">Estimated quantity *</label><input id="estimated_quantity" name="estimated_quantity" class="form-control" maxlength="100" required value="{{ old('estimated_quantity') }}"></div>
+                        <div class="col-12"><label for="wholesale_notes" class="form-label">Additional details</label><textarea id="wholesale_notes" name="notes" class="form-control" rows="3" maxlength="2000">{{ old('notes') }}</textarea></div>
+                        <div class="col-12"><button type="submit" class="btn btn-primary-custom rounded-pill px-4 py-2 fw-bold">Send wholesale request</button></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
 @if($canViewCatalogue)
 <section class="container py-5" id="wholesale-catalog">
     <div class="wholesale-catalog-heading"><div><span class="section-eyebrow">Gosgmart for business</span><h2>Wholesale product catalogue</h2><p>Explore available products and volume pricing.</p></div></div>
@@ -67,34 +95,4 @@
 </section>
 @endif
 
-<section class="wholesale-request-section py-5" id="wholesale-request">
-    <div class="container">
-        <div class="text-center wholesale-section-heading mb-4"><span class="section-eyebrow">Let’s work together</span><h2>Have a bulk order in mind?</h2><p>Send your requirements and our team will help you from there.</p></div>
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="wholesale-panel h-100">
-                    <h3>Request a wholesale quote</h3>
-                    <p class="text-muted mb-4">All fields marked * are required. If you are signed in without a wholesale application, sending this request will submit your buyer application for admin approval.</p>
-                    @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
-                    @if(auth()->check() && $buyerStatus === 'pending')<div class="alert alert-info" role="status">Your wholesale application is awaiting admin approval. You can still send a quote request below.</div>@elseif(auth()->check() && $buyerStatus === 'rejected')<div class="alert alert-warning" role="status">Wholesale access was not approved. Contact us if you need help.</div>@endif
-                    @if($latestRequest)<div class="alert alert-info">Your latest request status: <strong>{{ ucfirst($latestRequest->status) }}</strong>.</div>@endif
-                    @if($errors->any())<div class="alert alert-danger"><p class="fw-bold mb-1">Please check these fields:</p><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-                    <form method="POST" action="{{ route('wholesale.request') }}">@csrf
-                        <div class="row g-3">
-                            <div class="col-md-6"><label class="form-label" for="business_name">Business name *</label><input class="form-control" id="business_name" name="business_name" maxlength="150" value="{{ old('business_name') }}" required></div>
-                            <div class="col-md-6"><label class="form-label" for="contact_name">Contact person *</label><input class="form-control" id="contact_name" name="contact_name" maxlength="100" value="{{ old('contact_name', auth()->user()?->name) }}" required></div>
-                            <div class="col-md-6"><label class="form-label" for="wholesale_email">Email address *</label><input class="form-control" id="wholesale_email" name="email" type="email" maxlength="100" value="{{ old('email', auth()->user()?->email) }}" required></div>
-                            <div class="col-md-6"><label class="form-label" for="wholesale_phone">Mobile number *</label><input class="form-control" id="wholesale_phone" name="phone" type="tel" maxlength="30" value="{{ old('phone', auth()->user()?->phone) }}" required></div>
-                            <div class="col-12"><label class="form-label" for="delivery_location">Business / delivery address *</label><textarea class="form-control" id="delivery_location" name="delivery_location" rows="2" maxlength="1000" required>{{ old('delivery_location') }}</textarea></div>
-                            <div class="col-12"><label class="form-label" for="products_requested">Products required *</label><textarea class="form-control" id="products_requested" name="products" rows="3" maxlength="5000" required>{{ old('products') }}</textarea></div>
-                            <div class="col-md-6"><label class="form-label" for="estimated_quantity">Estimated quantity *</label><input class="form-control" id="estimated_quantity" name="estimated_quantity" maxlength="100" value="{{ old('estimated_quantity') }}" required></div>
-                            <div class="col-12"><label class="form-label" for="wholesale_notes">Additional details</label><textarea class="form-control" id="wholesale_notes" name="notes" rows="3" maxlength="2000">{{ old('notes') }}</textarea></div>
-                            <div class="col-12"><button class="btn btn-primary-custom rounded-pill px-4 py-2" type="submit">Send wholesale request <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i></button></div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
 @endsection

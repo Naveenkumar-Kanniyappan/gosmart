@@ -42,8 +42,11 @@
 .wholesale-empty-state > i { margin-bottom: 12px; color: var(--primary-color); font-size: 2rem; }
 .wholesale-empty-state p { max-width: 560px; margin: 0 auto 18px; }
 
-.wholesale-request-section { background: #f5f7fb; }
 .wholesale-request-section .section-eyebrow { display: block; margin-bottom: 8px; color: var(--primary-color); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.wholesale-card { height: 100%; padding: 30px; border: 1px solid #e8edf3; border-radius: 16px; background: #fff; box-shadow: 0 10px 28px rgba(16,36,61,.06); }
+.wholesale-card h3 { color: #1f2937; font-size: 1.15rem; font-weight: 750; }
+.wholesale-card p { margin-bottom: 0; color: #64748b; line-height: 1.7; }
+.wholesale-section-title { color: var(--primary-color); font-weight: 800; }
 .wholesale-panel { padding: clamp(24px, 4vw, 36px); border: 1px solid #e8edf3; border-radius: 16px; background: #fff; box-shadow: 0 10px 28px rgba(16,36,61,.06); }
 .wholesale-panel > h3 { margin-bottom: 8px; font-size: 1.35rem; font-weight: 800; }
 .wholesale-seller-panel__icon { display: inline-grid; width: 48px; height: 48px; margin-bottom: 16px; place-items: center; border-radius: 14px; background: rgba(var(--primary-color-rgb),.1); color: var(--primary-color); font-size: 1.2rem; }
@@ -160,7 +163,7 @@
 
 @media (max-width: 575.98px) {
     .wholesale-hero { padding: 64px 0; }
-    .wholesale-info-card { padding: 24px; }
+    .wholesale-info-card, .wholesale-card { padding: 24px; }
     .wholesale-catalog-card__image {
         height: 190px;
     }

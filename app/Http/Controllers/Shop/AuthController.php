@@ -33,7 +33,7 @@ class AuthController extends Controller
     public function showLogin(Request $request)
     {
         if ($request->query('return_to') === 'wholesale') {
-            $request->session()->put('url.intended', route('wholesale'));
+            $request->session()->put('url.intended', route('wholesale').'#wholesale-catalog');
         }
 
         $pendingUser = $this->pendingLoginUser($request);
@@ -432,7 +432,7 @@ class AuthController extends Controller
         $fallback = match ($user->role) {
             'admin' => route('admin.dashboard'),
             'wholesale_seller' => route('wholesale.dashboard'),
-            'customer' => $user->wholesale_buyer_status !== null ? route('wholesale') : route('home'),
+            'customer' => $user->wholesale_buyer_status === 'approved' ? route('wholesale').'#wholesale-catalog' : ($user->wholesale_buyer_status !== null ? route('wholesale') : route('home')),
             default => route('home'),
         };
 
