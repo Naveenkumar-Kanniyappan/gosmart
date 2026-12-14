@@ -22,6 +22,10 @@ class WholesaleController extends Controller
             return redirect()->route('wholesale.dashboard');
         }
 
+        if (! $request->user()) {
+            $request->session()->put('url.intended', route('wholesale').'#wholesale-catalog');
+        }
+
         $buyerStatus = $request->user()?->wholesale_buyer_status;
         $canViewCatalogue = $request->user()?->role === 'customer' && $buyerStatus === 'approved';
         $canApplyForWholesale = $request->user()?->role === 'customer' && $buyerStatus === null;
