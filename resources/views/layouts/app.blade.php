@@ -9,6 +9,11 @@
             $themeColor = '#0d6efd';
         }
         $themeRgb = implode(',', array_map('hexdec', str_split(substr($themeColor, 1), 2)));
+        $fontKey = $siteSettings?->font_family ?: 'system';
+        $fontCssName = config('store.font_css_names.'.$fontKey, 'system-ui');
+        $googleFontQuery = config('store.google_font_queries.'.$fontKey);
+        $themeChannels = array_map('intval', explode(',', $themeRgb));
+        $sidebarColor = '#'.implode('', array_map(fn ($channel) => sprintf('%02x', (int) round($channel * 0.42)), $themeChannels));
         $headerLogo = $siteSettings?->logo
             ? (str_starts_with($siteSettings->logo, 'assets/') || str_starts_with($siteSettings->logo, 'http') ? $siteSettings->logo : 'storage/'.$siteSettings->logo)
             : 'assets/assets/logo.png';
@@ -25,10 +30,15 @@
     <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     @if(request()->routeIs('admin.*'))
-        <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}?v=20261214-2">
+        <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}?v=20261214-4">
+    @endif
+    @if($googleFontQuery)
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ $googleFontQuery }}&display=swap">
     @endif
     <style>
-        :root { --primary-color: {{ $themeColor }}; --primary-color-rgb: {{ $themeRgb }}; }
+        :root { --primary-color: {{ $themeColor }}; --primary-color-rgb: {{ $themeRgb }}; --font-sans: "{{ $fontCssName }}", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --admin-sidebar-color: {{ $sidebarColor }}; }
     </style>
     @stack('styles')
 </head>

@@ -288,8 +288,8 @@ a.admin-stat:hover {
 }
 
 /* Arun Ecomsite admin workspace shell */
-.admin-body { min-height: 100vh; overflow-x: hidden; background: #f4f6fa; color: #273449; font-family: "Outfit", var(--font-sans); }
-.admin-sidebar { position: fixed; inset: 16px auto 16px 16px; z-index: 1040; display: flex; width: 270px; flex-direction: column; overflow: hidden; border-radius: 22px; background: #0a192f; color: #fff; box-shadow: 0 14px 38px rgba(10,25,47,.16); transition: transform .25s ease; }
+.admin-body { min-height: 100vh; overflow-x: hidden; background: #f4f6fa; color: #273449; font-family: var(--font-sans); }
+.admin-sidebar { position: fixed; inset: 16px auto 16px 16px; z-index: 1040; display: flex; width: 270px; flex-direction: column; overflow: hidden; border-radius: 22px; background: var(--admin-sidebar-color, #0a192f); color: #fff; box-shadow: 0 14px 38px rgba(10,25,47,.16); transition: transform .25s ease; }
 .admin-sidebar__brand { display: flex; min-height: 100px; align-items: center; gap: 12px; padding: 18px 20px; color: #fff; text-decoration: none; }
 .admin-sidebar__brand:hover { color: #fff; }
 .admin-sidebar__brand img { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 12px; background: #fff; object-fit: contain; }
@@ -349,3 +349,10 @@ a.admin-stat:hover {
     .admin-body main { padding-right: 10px; padding-left: 10px; }
     .admin-body main > .container,.admin-body main > .container-fluid { padding: 18px 0 32px !important; }
 }
+
+.admin-settings-page .card-body { padding: clamp(1.25rem, 3vw, 2rem) !important; }
+.admin-settings-section { padding: 1.25rem 0; border-top: 1px solid #e9edf3; }
+.admin-settings-section h2 { margin: 0 0 .35rem; color: #17263d; font-size: 1.05rem; font-weight: 800; }
+.admin-settings-section > p { margin: 0 0 1rem; color: #778396; font-size: .875rem; }
+.admin-settings-logo-preview { display: block; max-width: 220px; max-height: 76px; padding: 6px; border: 1px solid #e4e9f0; border-radius: 10px; object-fit: contain; }
+.admin-font-preview { padding: 1rem; border: 1px dashed #cdd6e2; border-radius: 12px; background: #f8fafc; color: #25344a; font-size: 1rem; }

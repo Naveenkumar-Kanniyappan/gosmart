@@ -135,6 +135,7 @@ class ContentManagementController extends Controller
         $data = $request->validate([
             'site_name' => ['required', 'string', 'max:100'],
             'theme_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'font_family' => ['required', 'string', 'in:'.implode(',', array_keys(config('store.font_families')))],
             'contact_email' => ['nullable', 'email', 'max:255'],
             'logo' => ['nullable', 'image', 'max:5120'],
             'footer_logo' => ['nullable', 'image', 'max:5120'],

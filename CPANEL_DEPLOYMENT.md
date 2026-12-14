@@ -31,6 +31,9 @@ valid `.cpanel.yml` is checked in and the cPanel working tree is clean. If the
 cPanel account or document root changes, update `.cpanel.yml` to match before
 deploying. Do not deploy the whole Laravel project into `public_html`.
 
+After pulling an update that adds a database migration, run
+`php artisan migrate --force` from `~/repositories/gosmart` in cPanel Terminal.
+
 ## 3. Install and configure
 
 Check that the Terminal uses PHP 8.2 or newer (`php -v`), then run:
