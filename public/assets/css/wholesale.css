@@ -133,6 +133,31 @@
 
 .wholesale-catalog-card__tiers summary { margin-bottom: 8px; color: var(--primary-color); cursor: pointer; font-weight: 700; }
 
+.wholesale-catalog-gate {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 48px) 24px;
+    border: 1px solid #e5eaf1;
+    border-radius: 18px;
+    background: #f8fafc;
+    text-align: center;
+}
+
+.wholesale-catalog-gate__icon {
+    display: inline-grid;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 14px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(var(--primary-color-rgb), .1);
+    color: var(--primary-color);
+    font-size: 1.2rem;
+}
+
+.wholesale-catalog-gate h3 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; }
+.wholesale-catalog-gate p { max-width: 480px; margin: 0 auto 20px; color: #6b7280; }
+
 @media (max-width: 575.98px) {
     .wholesale-hero { padding: 64px 0; }
     .wholesale-info-card { padding: 24px; }

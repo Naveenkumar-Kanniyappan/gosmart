@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Wholesale Buyers | ' . config('app.name', 'Gosgmart'))
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/wholesale.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/wholesale.css') }}?v=20261214-2">
 @endpush
 @section('content')
 <section class="wholesale-hero text-center">
@@ -30,7 +30,7 @@
     <div class="container">
         <div class="text-center wholesale-section-heading mb-4"><h2>How to get started</h2></div>
         <div class="row g-4 text-center">
-            <div class="col-md-4 wholesale-step"><span class="wholesale-step__number">1</span><h3>Browse the catalogue</h3><p>Choose the products you’re interested in from our online shop.</p></div>
+            <div class="col-md-4 wholesale-step"><span class="wholesale-step__number">1</span><h3>Sign in to browse</h3><p>Create an account or sign in to view wholesale products and volume pricing.</p></div>
             <div class="col-md-4 wholesale-step"><span class="wholesale-step__number">2</span><h3>Send your request</h3><p>Contact us with your product list, quantities, and delivery requirements.</p></div>
             <div class="col-md-4 wholesale-step"><span class="wholesale-step__number">3</span><h3>Review the details</h3><p>We’ll respond to discuss availability, pricing, and how to place your order.</p></div>
         </div>
@@ -41,7 +41,17 @@
     <div class="wholesale-catalog-heading">
         <div><span class="section-eyebrow">Gosgmart for business</span><h2>Wholesale product catalogue</h2><p>Explore available products and volume pricing.</p></div>
     </div>
-    @if($products->isNotEmpty())
+    @if(! $canViewCatalogue)
+        <div class="wholesale-catalog-gate">
+            <span class="wholesale-catalog-gate__icon"><i class="fas fa-lock" aria-hidden="true"></i></span>
+            <h3>Sign in to view wholesale products</h3>
+            <p>Create an account or sign in to browse the complete wholesale catalogue and volume prices.</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a class="btn btn-primary-custom rounded-pill px-4" href="{{ route('login', ['return_to' => 'wholesale']) }}">Sign in</a>
+                <a class="btn btn-outline-primary rounded-pill px-4" href="{{ route('register', ['return_to' => 'wholesale']) }}">Create an account</a>
+            </div>
+        </div>
+    @elseif($products->isNotEmpty())
         <div class="row g-4">
             @foreach($products as $product)
                 <div class="col-md-6 col-xl-4">

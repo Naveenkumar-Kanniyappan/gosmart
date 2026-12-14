@@ -32,6 +32,10 @@ class AuthController extends Controller
 
     public function showLogin(Request $request)
     {
+        if ($request->query('return_to') === 'wholesale') {
+            $request->session()->put('url.intended', route('wholesale'));
+        }
+
         $pendingUser = $this->pendingLoginUser($request);
 
         return view('auth.login', [
@@ -127,8 +131,12 @@ class AuthController extends Controller
         return $this->completeLogin($request, $user, $remember);
     }
 
-    public function showRegister()
+    public function showRegister(Request $request)
     {
+        if ($request->query('return_to') === 'wholesale') {
+            $request->session()->put('url.intended', route('wholesale'));
+        }
+
         return view('auth.register');
     }
 
@@ -226,11 +234,11 @@ class AuthController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => 'Registration successful!',
-                'redirect' => route('shop'),
+                'redirect' => $request->session()->pull('url.intended', route('shop')),
             ]);
         }
 
-        return redirect()->route('shop')->with('status', 'Registration successful!');
+        return redirect($request->session()->pull('url.intended', route('shop')))->with('status', 'Registration successful!');
     }
 
     private function createCustomer(array $data, string $email): User

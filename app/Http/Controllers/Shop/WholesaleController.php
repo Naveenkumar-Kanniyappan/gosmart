@@ -22,15 +22,18 @@ class WholesaleController extends Controller
             return redirect()->route('wholesale.dashboard');
         }
 
-        $products = WholesaleProduct::query()
-            ->where('status', true)
-            ->where('stock', '>', 0)
-            ->with(['category', 'pricingTiers', 'images'])
-            ->orderBy('name')
-            ->get();
+        $canViewCatalogue = $request->user() !== null;
+        $products = $canViewCatalogue
+            ? WholesaleProduct::query()
+                ->where('status', true)
+                ->where('stock', '>', 0)
+                ->with(['category', 'pricingTiers', 'images'])
+                ->orderBy('name')
+                ->get()
+            : collect();
         $latestRequest = $request->user()?->wholesaleRequests()->latest()->first();
 
-        return view('wholesale.index', compact('products', 'latestRequest'));
+        return view('wholesale.index', compact('products', 'latestRequest', 'canViewCatalogue'));
     }
 
     public function submitRequest(Request $request)
