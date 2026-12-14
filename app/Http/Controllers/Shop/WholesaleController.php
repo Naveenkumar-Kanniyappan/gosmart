@@ -70,6 +70,14 @@ class WholesaleController extends Controller
         $data['status'] = 'pending';
         WholesaleRequest::create($data);
 
+        $user = $request->user();
+        if ($user?->role === 'customer' && $user->wholesale_buyer_status === null) {
+            $user->update([
+                'wholesale_business_name' => trim($data['business_name']),
+                'wholesale_buyer_status' => 'pending',
+            ]);
+        }
+
         return redirect()->route('wholesale')->with('status', 'Your wholesale request has been sent. Our team will contact you soon.');
     }
 
