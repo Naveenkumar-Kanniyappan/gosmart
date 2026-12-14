@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     @if(request()->routeIs('admin.*'))
-        <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}">
+        <link rel="stylesheet" href="{{ asset('assets/css/admin.css') }}?v=20261214-2">
     @endif
     <style>
         :root { --primary-color: {{ $themeColor }}; --primary-color-rgb: {{ $themeRgb }}; }
