@@ -16,29 +16,20 @@ full server requirements.
 4. Make sure SSL is enabled for the domain before accepting real logins or
    payments.
 
-## 2. Put the application outside the public web root
+## 2. cPanel Git deployment
 
-Use cPanel **Terminal** or SSH. Clone the GitHub repository into the account
-home directory (outside `public_html`):
+For the current hosting account, cPanel Git Version Control checks this project
+out under `~/repositories/gosmart`, and the domain document root is
+`~/public_html`. Keep the Laravel application and its `.env` in the repository;
+the checked-in `.cpanel.yml` deploys only `public/assets`, `.htaccess`, and the
+Laravel entry point to `public_html`. The entry point loads the application from
+the private repository directory.
 
-```sh
-cd ~
-git clone https://github.com/Naveenkumar-Kanniyappan/gosmart.git gosmart
-cd ~/gosmart
-```
-
-If the repository is private, use cPanel Git Version Control with a deploy key
-or another approved GitHub connection. Do not put access tokens in the clone
-URL or in this repository.
-
-Set the domain's document root to `~/gosmart/public` in cPanel's Domains page.
-The public directory contains the Laravel entry point and static assets; do not
-point the domain at the project root.
-
-If cPanel does not let you change the primary domain's document root, use a
-subdomain whose document root can be set to `~/gosmart/public`, or ask the
-hosting provider to change it. Keep the application files outside
-`public_html`.
+In cPanel → Git Version Control → Manage → Pull or Deploy, click **Update from
+Remote**, then **Deploy HEAD Commit**. The deploy button is enabled only when a
+valid `.cpanel.yml` is checked in and the cPanel working tree is clean. If the
+cPanel account or document root changes, update `.cpanel.yml` to match before
+deploying. Do not deploy the whole Laravel project into `public_html`.
 
 ## 3. Install and configure
 

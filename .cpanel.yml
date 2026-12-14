@@ -1,0 +1,8 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/gzk78csbt5nb/public_html
+    - /bin/cp -R public/assets $DEPLOYPATH
+    - /bin/cp public/.htaccess $DEPLOYPATH/.htaccess
+    - /bin/cp public/index.php $DEPLOYPATH/index.php
+    - if [ -L "$DEPLOYPATH/storage" ]; then /bin/ln -sfnT /home/gzk78csbt5nb/repositories/gosmart/storage/app/public "$DEPLOYPATH/storage"; elif [ ! -e "$DEPLOYPATH/storage" ]; then /bin/ln -s /home/gzk78csbt5nb/repositories/gosmart/storage/app/public "$DEPLOYPATH/storage"; fi
