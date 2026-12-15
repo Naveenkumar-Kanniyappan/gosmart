@@ -6,7 +6,6 @@
         ['admin.categories.index', 'admin.categories.*', 'Categories', 'fa-layer-group'],
         ['admin.brands.index', 'admin.brands.*', 'Brands', 'fa-tags'],
         ['admin.pincodes.index', 'admin.pincodes.*', 'Delivery zones', 'fa-location-dot'],
-        ['admin.banners.index', 'admin.banners.*', 'Home banners', 'fa-images'],
         ['admin.testimonials.index', 'admin.testimonials.*', 'Testimonials', 'fa-quote-left'],
         ['admin.settings.edit', 'admin.settings.*', 'Store settings', 'fa-gear'],
         ['admin.credentials.index', 'admin.credentials.*', 'Credentials', 'fa-key'],
@@ -24,7 +23,7 @@
 @endphp
 <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
     <a class="admin-sidebar__brand" href="{{ route('admin.dashboard') }}">
-        <img src="{{ asset($headerLogo ?? 'assets/assets/logo.png') }}" alt="{{ $siteName ?? config('app.name', 'Gosgmart') }}">
+        <img src="{{ \App\Services\StoreImage::url(\App\Models\Setting::query()->value('logo'), 'assets/assets/logo.png') }}" alt="{{ $siteName ?? config('app.name', 'Gosgmart') }}">
         <span><strong>{{ $siteName ?? config('app.name', 'Gosgmart') }}</strong><small>Admin workspace</small></span>
     </a>
     <nav class="admin-sidebar__nav">

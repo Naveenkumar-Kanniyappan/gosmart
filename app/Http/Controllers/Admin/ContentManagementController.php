@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Banner;
+use App\Services\StoreImage;
+use Illuminate\Validation\Rule;
 use App\Models\Setting;
 use App\Models\Testimonial;
 use Illuminate\Http\Request;
@@ -13,56 +15,57 @@ class ContentManagementController extends Controller
 {
     public function banners()
     {
-        $banners = Banner::query()->orderBy('sort_order')->orderBy('id')->get();
-
-        return view('admin.content.banners', compact('banners'));
+        return redirect(route('admin.settings.edit').'#page-banners');
     }
 
     public function storeBanner(Request $request)
     {
-        $data = $request->validate([
-            'title' => ['nullable', 'string', 'max:255'],
-            'image' => ['required', 'image', 'max:5120'],
-            'link' => ['nullable', 'url', 'max:2048'],
-            'sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
-            'status' => ['sometimes', 'boolean'],
-        ]);
-        $data['image'] = $request->file('image')->store('banners', 'public');
-        $data['status'] = $request->boolean('status');
-        Banner::create($data);
-
-        return back()->with('status', 'Banner created.');
+        return $this->saveBanner($request, new Banner());
     }
 
     public function updateBanner(Request $request, Banner $banner)
     {
+        return $this->saveBanner($request, $banner);
+    }
+
+    private function saveBanner(Request $request, Banner $banner)
+    {
         $data = $request->validate([
+            'page' => ['required', Rule::in(array_keys(Banner::PAGES))],
             'title' => ['nullable', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'max:5120'],
-            'link' => ['nullable', 'url', 'max:2048'],
+            'image' => [$banner->exists ? 'nullable' : 'required', 'image', 'max:5120'],
+            'link' => ['nullable', 'url:http,https', 'max:255'],
             'sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             'status' => ['sometimes', 'boolean'],
         ]);
-        $data['status'] = $request->boolean('status');
-
+        $previous = $banner->image;
+        unset($data['image']);
         if ($request->hasFile('image')) {
-            Storage::disk('public')->delete($banner->image);
-            $data['image'] = $request->file('image')->store('banners', 'public');
-        } else {
-            unset($data['image']);
+            $data['image'] = StoreImage::upload($request->file('image'), 'banners', 'image');
+        }
+        $data['status'] = $request->boolean('status');
+        $banner->fill($data)->saveOrFail();
+        if ($previous && $previous !== $banner->image) {
+            $this->removeUnusedBanner($previous);
         }
 
-        $banner->update($data);
-
-        return back()->with('status', 'Banner updated.');
+        return redirect(route('admin.settings.edit').'#page-banners')
+            ->with('status', Banner::PAGES[$banner->page].' banner saved.');
     }
 
     public function destroyBanner(Banner $banner)
     {
-        Storage::disk('public')->delete($banner->image);
         $banner->delete();
+        $this->removeUnusedBanner($banner->image);
 
-        return back()->with('status', 'Banner removed.');
+        return redirect(route('admin.settings.edit').'#page-banners')->with('status', 'Banner removed.');
+    }
+
+    private function removeUnusedBanner(string $path): void
+    {
+        if (str_starts_with($path, 'banners/') && !Banner::where('image', $path)->exists()) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     public function testimonials()
@@ -127,7 +130,9 @@ class ContentManagementController extends Controller
     {
         $settings = Setting::firstOrCreate([], ['site_name' => 'Gosgmart']);
 
-        return view('admin.content.settings', compact('settings'));
+        $banners = Banner::orderBy('page')->orderBy('sort_order')->orderBy('id')->get();
+
+        return view('admin.content.settings', compact('settings', 'banners'));
     }
 
     public function updateSettings(Request $request)
@@ -161,18 +166,21 @@ class ContentManagementController extends Controller
         }
         unset($data['custom_font_file']);
 
+        $previousLogos = [$settings->logo, $settings->footer_logo];
         foreach (['logo', 'footer_logo'] as $field) {
             if ($request->hasFile($field)) {
-                if ($settings->{$field}) {
-                    Storage::disk('public')->delete($settings->{$field});
-                }
-                $data[$field] = $request->file($field)->store('branding', 'public');
+                $data[$field] = StoreImage::upload($request->file($field), 'branding', $field);
             } else {
                 unset($data[$field]);
             }
         }
 
-        $settings->update($data);
+        $settings->fill($data)->saveOrFail();
+        foreach (array_filter(array_diff($previousLogos, [$settings->logo, $settings->footer_logo])) as $oldLogo) {
+            if (str_starts_with($oldLogo, 'branding/')) {
+                Storage::disk('public')->delete($oldLogo);
+            }
+        }
 
         if ($oldCustomFontPath && isset($data['custom_font_path']) && $oldCustomFontPath !== $data['custom_font_path']) {
             Storage::disk('public')->delete($oldCustomFontPath);

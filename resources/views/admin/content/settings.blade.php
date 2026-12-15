@@ -4,18 +4,27 @@
 <section class="container py-5 admin-settings-page">
     @include('admin._nav')
     <div class="row justify-content-center"><div class="col-lg-8"><div class="card border-0 shadow-sm"><div class="card-body p-4">
-        <h1 class="h3 fw-bold mb-4">Store settings &amp; branding</h1>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <h1 class="h3 fw-bold mb-0">Store settings &amp; branding</h1>
+            <a href="#page-banners" class="btn btn-outline-primary btn-sm">Manage page banners</a>
+        </div>
         <form method="POST" enctype="multipart/form-data" action="{{ route('admin.settings.update') }}">@csrf @method('PATCH')
-            @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
-            @if($errors->any())<div class="alert alert-danger" role="alert">Please check the highlighted settings and try again.</div>@endif
-
             <section class="admin-settings-section" aria-labelledby="settings-brand-heading">
                 <h2 id="settings-brand-heading">Store identity</h2>
                 <p>Set the name shown across your store and upload its logos.</p>
                 <div class="mb-3"><label class="form-label" for="site_name">Store name</label><input class="form-control @error('site_name') is-invalid @enderror" id="site_name" name="site_name" value="{{ old('site_name', $settings->site_name) }}" maxlength="100" required>@error('site_name')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
                 <div class="row g-3">
                     @foreach(['logo' => 'Header logo', 'footer_logo' => 'Footer logo'] as $field => $label)
-                        <div class="col-md-6"><label class="form-label" for="{{ $field }}">{{ $label }}</label><input class="form-control @error($field) is-invalid @enderror" id="{{ $field }}" name="{{ $field }}" type="file" accept="image/*">@error($field)<div class="invalid-feedback">{{ $message }}</div>@enderror @if($settings->{$field})<img class="admin-settings-logo-preview mt-2" src="{{ asset(str_starts_with($settings->{$field}, 'assets/') || str_starts_with($settings->{$field}, 'storage/') || str_starts_with($settings->{$field}, 'http') ? $settings->{$field} : 'storage/'.$settings->{$field}) }}" alt="Current {{ strtolower($label) }}">@endif</div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ $field }}">{{ $label }}</label>
+                            <input class="form-control" id="{{ $field }}" name="{{ $field }}" type="file" accept="image/*" data-preview="{{ $field }}-preview">
+                            @php($logoUrl = \App\Services\StoreImage::url($settings->{$field}))
+                            @if($settings->{$field} && !$logoUrl)
+                                <p class="text-danger small">Saved upload is missing. Choose a replacement.</p>
+                            @endif
+                            <img id="{{ $field }}-preview" class="admin-settings-logo-preview mt-2 {{ $field === 'footer_logo' ? 'bg-dark' : '' }}"
+                                src="{{ $logoUrl ?: asset($field === 'logo' ? 'assets/assets/logo.png' : 'assets/assets/Logo%20white.png') }}" alt="Current {{ strtolower($label) }}">
+                        </div>
                     @endforeach
                 </div>
             </section>
@@ -43,12 +52,24 @@
             </section>
             <button class="btn btn-primary-custom" type="submit">Save store settings</button>
         </form>
+        @include('admin.content.banners')
     </div></div></div></div>
 </section>
 @endsection
 @push('scripts')
 <script>
 (() => {
+    document.querySelectorAll('[data-preview]').forEach(input => {
+        const preview = document.getElementById(input.dataset.preview);
+        const saved = preview.getAttribute('src');
+        input.addEventListener('change', () => {
+            if (preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src);
+            preview.hidden = !input.files.length && !saved;
+            if (input.files.length) preview.src = URL.createObjectURL(input.files[0]);
+            else if (saved) preview.src = saved;
+            else preview.removeAttribute('src');
+        });
+    });
     const selector = document.getElementById('font_family');
     const customFields = document.getElementById('customFontFields');
     const fontName = document.getElementById('custom_font_name');

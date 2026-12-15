@@ -181,6 +181,9 @@
                 </div>
             @endif
         @endunless
+        @if(isset(\App\Models\Banner::PAGES[request()->route()?->getName()]))
+            @include('shop.partials.page-banners', ['banners' => \App\Models\Banner::forPage(request()->route()->getName())])
+        @endif
         @yield('content')
     </main>
 

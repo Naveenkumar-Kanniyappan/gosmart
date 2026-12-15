@@ -42,23 +42,13 @@ class ShopController extends Controller
             ->take(5)
             ->get();
         $recommendations = Product::active()->with(['images', 'category'])->latest()->orderByDesc('id')->paginate(35, ['*'], 'products')->fragment('recommendations');
-        $banners = DB::table('banners')
-            ->where('status', true)
-            ->orderBy('id')
-            ->take(4)
-            ->get();
-        if ($banners->isEmpty()) {
-            $banners = collect([1, 2, 3])->map(fn ($n) => (object) [
-                'image' => "assets/assets/banner $n.png", 'link' => null, 'title' => "Gosgmart offers $n",
-            ]);
-        }
         $testimonials = DB::table('testimonials')
             ->where('status', true)
             ->orderByDesc('id')
             ->take(6)
             ->get();
 
-        return view('shop.home', compact('banners', 'deals', 'featured', 'recommendations', 'testimonials', 'navigationCategories'));
+        return view('shop.home', compact('deals', 'featured', 'recommendations', 'testimonials', 'navigationCategories'));
     }
 
     public function index(Request $request)

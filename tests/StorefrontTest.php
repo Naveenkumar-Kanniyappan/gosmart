@@ -24,6 +24,56 @@ class StorefrontTest extends TestCase
         $this->seed(PreviewCatalogSeeder::class);
     }
 
+    public function test_branding_and_page_banners(): void
+    {
+        $disk = \Illuminate\Support\Facades\Storage::fake('public');
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'samplepassword',
+            'role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin)->get('/admin/banners')->assertRedirect(route('admin.settings.edit').'#page-banners');
+        $this->get('/admin/settings')->assertOk()->assertSee('Page banners')->assertDontSee('Home banners');
+        $bytes = file_get_contents(public_path('assets/assets/logo.png'));
+        $image = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('upload.png', $bytes);
+        $settings = ['site_name' => 'Test', 'theme_color' => '#102030', 'font_family' => 'system'];
+        $this->patch('/admin/settings', $settings + ['logo' => $image(), 'footer_logo' => $image()])->assertSessionHasNoErrors();
+        $old = \App\Models\Setting::first();
+        $this->patch('/admin/settings', $settings + ['logo' => $image()])->assertSessionHasNoErrors();
+        $new = $old->fresh();
+        $disk->assertMissing($old->logo);
+        $this->assertSame($old->footer_logo, $new->footer_logo);
+        foreach ([$new->logo, $new->footer_logo] as $path) {
+            $url = route('store.media', ['path' => $path]);
+            $this->assertSame($bytes, $this->get($url)->assertOk()->streamedContent());
+            $this->get('/admin/settings')->assertOk()->assertSee($url);
+            $this->get('/')->assertOk()->assertSee($url);
+        }
+
+        foreach (['home', 'about'] as $page) {
+            $this->post('/admin/banners', ['page' => $page, 'status' => 1, 'image' => $image(),
+                'sort_order' => 4, 'title' => $page.' promo'])->assertSessionHasNoErrors();
+        }
+        $home = \App\Models\Banner::wherePage('home')->firstOrFail();
+        $this->get('/')->assertSee($home->image)->assertDontSee('about promo')->assertDontSee('banner%201.png');
+        $this->get('/about')->assertOk()->assertSee('about promo')->assertDontSee($home->image);
+        $this->get('/admin/settings')->assertOk()->assertSee($home->image);
+        $this->assertSame($bytes, $this->get('/store-media/'.$home->image)->assertOk()->streamedContent());
+        $this->post('/admin/banners', ['page' => 'home', 'sort_order' => 1, 'status' => 1,
+            'title' => 'First slide', 'image' => $image()])->assertSessionHasNoErrors();
+        $this->get('/')->assertSeeInOrder(['First slide', 'home promo']);
+        $first = \App\Models\Banner::whereTitle('First slide')->firstOrFail();
+        $this->delete('/admin/banners/'.$first->id)->assertRedirect();
+        $disk->assertMissing($first->image);
+        $this->patch('/admin/banners/'.$home->id, ['page' => 'invalid', 'sort_order' => 1])
+            ->assertSessionHasErrors('page');
+        $disk->assertExists($home->image);
+        $this->patch('/admin/banners/'.$home->id, ['page' => 'home', 'image' => $image(),
+            'status' => 1, 'sort_order' => 0])->assertSessionHasNoErrors();
+        $disk->assertMissing($home->image);
+        $this->get('/')->assertSee($home->fresh()->image)->assertDontSee($home->image);
+        $this->patch('/admin/banners/'.$home->id, ['page' => 'home', 'sort_order' => 0])->assertSessionHasNoErrors();
+        $this->get('/')->assertDontSee('pageBannerCarousel');
+        $this->get('/store-media/branding/missing.png')->assertNotFound();
+    }
+
     public function test_catalog_and_public_pages(): void
     {
         $this->get('/')->assertOk()->assertSee('favicon.svg')->assertSee('banner%201.png')->assertSee('assets/assets/logo.png');

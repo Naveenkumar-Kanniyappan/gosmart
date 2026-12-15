@@ -4,43 +4,6 @@
 <link rel="stylesheet" href="{{ asset('assets/css/home.css') }}">
 @endpush
 @section('content')
-<div class="container main-banner-container">
-    @if($banners->isNotEmpty())
-        <div id="homeBannerCarousel" class="carousel slide main-banner" data-bs-ride="carousel" data-bs-interval="3000" data-bs-pause="false" data-bs-wrap="true">
-            @if($banners->count() > 1)
-                <div class="carousel-indicators">
-                    @foreach($banners as $banner)
-                        <button type="button" data-bs-target="#homeBannerCarousel" data-bs-slide-to="{{ $loop->index }}" class="{{ $loop->first ? 'active' : '' }}" @if($loop->first) aria-current="true" @endif aria-label="Banner {{ $loop->iteration }}"></button>
-                    @endforeach
-                </div>
-            @endif
-            <div class="carousel-inner">
-                @foreach($banners as $banner)
-                    <div class="carousel-item {{ $loop->first ? 'active' : '' }}">
-                        <a href="{{ $banner->link ?: route('shop') }}" aria-label="Shop banner {{ $loop->iteration }}">
-                            <img src="{{ \App\Services\StoreImage::url($banner->image, 'assets/assets/banner%203.png') }}" onerror="this.onerror=null;this.src='{{ asset('assets/assets/banner%203.png') }}'" alt="{{ $banner->title ?: 'Shop banner '.$loop->iteration }}" class="img-fluid" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif>
-                        </a>
-                    </div>
-                @endforeach
-            </div>
-            @if($banners->count() > 1)
-                <button class="carousel-control-prev" type="button" data-bs-target="#homeBannerCarousel" data-bs-slide="prev" aria-label="Previous banner">
-                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#homeBannerCarousel" data-bs-slide="next" aria-label="Next banner">
-                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                </button>
-            @endif
-        </div>
-    @else
-        <div class="main-banner">
-            <a href="{{ route('shop') }}" aria-label="Browse the shop">
-                <img src="{{ asset('assets/assets/banner 3.png') }}" alt="Gosgmart offers and products" class="img-fluid" fetchpriority="high">
-            </a>
-        </div>
-    @endif
-</div>
-
 <section class="py-5">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-4 section-title left-align">

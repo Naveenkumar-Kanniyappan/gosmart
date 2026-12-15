@@ -31,6 +31,14 @@ Route::get('/storage/{path}', function (string $path) {
     return response()->file($file, ['X-Content-Type-Options' => 'nosniff']);
 })->where('path', '[a-zA-Z0-9 _./-]+\.(?i:png|jpe?g|jfif|webp|gif|avif)');
 
+// cPanel can serve the site from a different directory than Laravel's public disk.
+Route::get('/store-media/{path}', function (string $path) {
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    abort_unless($disk->exists($path) && str_starts_with((string) $disk->mimeType($path), 'image/'), 404);
+
+    return $disk->response($path, null, ['X-Content-Type-Options' => 'nosniff']);
+})->where('path', '(branding|banners)/[a-zA-Z0-9 _.-]+\.(?i:png|jpe?g|gif|webp|bmp|avif)')->name('store.media');
+
 Route::get('/', [ShopController::class, 'home'])->name('home');
 Route::get('/shop', [ShopController::class, 'index'])->name('shop');
 Route::get('/product/{product}', [ShopController::class, 'show'])->name('product.show');
