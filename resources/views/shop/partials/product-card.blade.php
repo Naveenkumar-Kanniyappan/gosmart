@@ -1,8 +1,5 @@
 @php
-    $image = $product->image ?: $product->images->first()?->path;
-    $imageUrl = $image
-        ? asset(str_starts_with($image, 'assets/') || str_starts_with($image, 'storage/') || str_starts_with($image, 'http') ? $image : 'storage/'.$image)
-        : asset('assets/assets/products/placeholder.svg');
+    $imageUrl = $product->photo();
     $cardType = $cardType ?? 'standard';
     $hasDiscount = $product->original_price > $product->offer_price;
     $unitAmount = rtrim(rtrim(number_format((float) $product->unit_amount, 2), '0'), '.');

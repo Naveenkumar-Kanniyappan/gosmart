@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
  *
  * Run: php artisan db:seed --class=DemoDataSeeder
  *
- * - Requires the catalog (categories/products) to exist already.
+ * - Includes a starter catalog when the products table is empty.
  * - Safe to re-run: rows are keyed by email, postal code, SKU or order reference, so nothing duplicates.
  * - Demo accounts get DEMO_PASSWORD from .env, or a random password when it is not set.
  * - Refuses to run in production.
@@ -105,11 +105,6 @@ class DemoDataSeeder extends Seeder
 
             return;
         }
-        if (! Product::exists()) {
-            $this->command?->error('Seed or create the product catalog before running DemoDataSeeder.');
-
-            return;
-        }
 
         // Fixed seed: the same picks every run, so re-runs stay stable.
         mt_srand(20261212);
@@ -133,6 +128,34 @@ class DemoDataSeeder extends Seeder
         $this->command?->line(env('DEMO_PASSWORD')
             ? 'Demo customers and sellers use DEMO_PASSWORD from .env.'
             : 'Demo accounts have random passwords. Set DEMO_PASSWORD in .env and re-run to log in as them.');
+    }
+
+    public function previewCatalog(): void
+    {
+        abort_unless(app()->environment('local', 'testing'), 403);
+        $this->password = Str::random(32);
+        DB::transaction(function () {
+            $this->seedRetailCatalog();
+            $this->seedZones();
+            $this->seedWholesaleCatalog($this->seedSellers());
+
+            // Local sample packs use the bundled photos and prices.
+            foreach (range(2, 26) as $packs) {
+                foreach (self::WHOLESALE_PRODUCTS as [$category, $name, $sku, $price, , $stock, $image]) {
+                    $base = Product::whereSlug(Str::slug('demo-'.$sku))->firstOrFail();
+                    Product::firstOrCreate(['slug' => $base->slug.'-'.$packs], [
+                        'category_id' => $base->category_id,
+                        'name' => "$name - $packs packs (demo)",
+                        'description' => 'Local preview listing only.',
+                        'image' => 'assets/assets/products/'.$image,
+                        'offer_price' => $price * $packs,
+                        'original_price' => round($price * $packs * 1.15, 2),
+                        'unit_amount' => $packs, 'unit' => 'packs',
+                        'qty' => intdiv($stock, $packs), 'status' => true,
+                    ]);
+                }
+            }
+        });
     }
 
     private function seedRetailCatalog(): void

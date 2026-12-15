@@ -12,6 +12,20 @@ class Product extends Model
     ];
     protected $casts = ['status' => 'boolean', 'offer_price' => 'decimal:2'];
 
+    public function galleryUrls()
+    {
+        return collect([$this->image])->merge($this->images->pluck('path'))
+            ->filter()->unique()->map(fn ($path) => \App\Services\StoreImage::url($path))
+            ->filter()->unique()->values();
+    }
+
+    public function photo(): string
+    {
+        return $this->galleryUrls()->first() ?: \App\Services\StoreImage::url(
+            $this->category?->image, 'assets/assets/products/placeholder.svg'
+        );
+    }
+
     public function category() { return $this->belongsTo(Category::class); }
     public function brand() { return $this->belongsTo(Brand::class); }
     public function variants() { return $this->hasMany(ProductVariant::class); }

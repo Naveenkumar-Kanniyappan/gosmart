@@ -8,8 +8,8 @@
     <div class="wizard-container">
         <header class="auth-header">
             <span class="auth-icon" aria-hidden="true"><i class="fas fa-user-plus"></i></span>
-            <h1 class="auth-title">Create your account</h1>
-            <p class="auth-subtitle">Three quick steps and you're ready to shop.</p>
+            <h1 class="auth-title">{{ $isWholesaleBuyerRegistration ? 'Create a wholesale buyer account' : 'Create your account' }}</h1>
+            <p class="auth-subtitle">{{ $isWholesaleBuyerRegistration ? 'Verify your phone and submit your business details for approval.' : 'Complete three steps to start shopping.' }}</p>
         </header>
 
         <div class="progress-bar-custom" aria-label="Registration progress">
@@ -47,11 +47,11 @@
                     <div id="otpMessage" class="small mt-2" role="status" aria-live="polite"></div>
                 </div>
 
+                <div id="recaptcha-container"></div>
                 <div class="form-group" id="otpEntryGroup" hidden>
                     <label class="form-label" for="phoneOtp">Enter OTP *</label>
                     <input type="text" class="form-control" id="phoneOtp" placeholder="6 digit OTP" maxlength="6" inputmode="numeric" autocomplete="one-time-code" disabled>
                     <button type="button" class="btn btn-link px-0 mt-2" id="resendOtpBtn" disabled>Resend OTP</button>
-                    <div id="recaptcha-container"></div>
                     <input type="hidden" name="firebase_id_token" id="firebaseIdToken">
                     <input type="hidden" name="phone" id="verifiedPhone">
                 </div>
@@ -205,7 +205,7 @@
             const line = circle.nextElementSibling;
             circle.classList.toggle('active', step === currentStep);
             circle.classList.toggle('completed', step < currentStep);
-            if (line.classList.contains('step-line')) line.classList.toggle('active', step < currentStep);
+            if (line?.classList.contains('step-line')) line.classList.toggle('active', step < currentStep);
         }
 
         document.querySelector('.wizard-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -408,7 +408,7 @@
         try {
             const response = await fetch(window.registrationRoutes.submit, {
                 method: 'POST',
-                body: new FormData(event.currentTarget),
+                body: new FormData(document.getElementById('registrationForm')),
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
@@ -449,6 +449,7 @@
 
     function resetVerification() {
         confirmationResult = null;
+        sendButton.disabled = !auth;
         window.firebasePhoneVerified = false;
         if (resendTimer) {
             clearInterval(resendTimer);
@@ -464,7 +465,7 @@
     }
 
     window.resetPhoneVerification = resetVerification;
-    phoneInput.addEventListener('input', resetVerification);
+
 
     function startResendCooldown(seconds = 30) {
         if (resendTimer) clearInterval(resendTimer);
@@ -476,6 +477,7 @@
             if (remaining <= 0) {
                 clearInterval(resendTimer);
                 resendTimer = null;
+                sendButton.disabled = false;
                 resendButton.disabled = false;
                 resendButton.textContent = 'Resend OTP';
             } else {
@@ -485,6 +487,8 @@
     }
 
     async function sendPhoneOtp() {
+        if (!auth || resendTimer || sendButton.disabled) return;
+        clearTimeout(phoneAvailabilityTimer);
         const phoneValid = countrySelect.value === 'India'
             ? /^[6-9]\d{9}$/.test(phoneInput.value.trim())
             : /^\d{8}$/.test(phoneInput.value.trim());
@@ -494,19 +498,24 @@
                 : 'Enter a valid 8-digit Singapore mobile number.', true);
             return;
         }
+        sendButton.disabled = true;
+        resendButton.disabled = true;
+        const requestedPhone = fullPhoneNumber();
         if (await window.checkRegistrationPhoneAvailability() !== true) {
+            sendButton.disabled = false;
             window.showOtpMessage('Please check the mobile availability message before requesting an OTP.', true);
             return;
         }
 
-        sendButton.disabled = true;
-        resendButton.disabled = true;
         window.showOtpMessage('Sending OTP…', false);
         try {
             if (recaptchaVerifier) recaptchaVerifier.clear();
             recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
             await recaptchaVerifier.render();
-            confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber(), recaptchaVerifier);
+            const result = await signInWithPhoneNumber(auth, requestedPhone, recaptchaVerifier);
+            if (requestedPhone !== fullPhoneNumber()) return;
+            confirmationResult = result;
+            otpInput.value = '';
             otpEntryGroup.hidden = false;
             otpInput.disabled = false;
             otpInput.focus();
@@ -520,7 +529,7 @@
             window.showOtpMessage(error.message || 'Could not send OTP. Check Firebase Phone Authentication and authorized domains.', true);
             resendButton.disabled = false;
         } finally {
-            sendButton.disabled = false;
+            sendButton.disabled = Boolean(resendTimer);
         }
     }
 
@@ -550,6 +559,11 @@
             window.showOtpMessage('Phone number verified successfully.', false);
             return true;
         } catch (error) {
+            if (error.code === 'auth/invalid-verification-code') {
+                window.showOtpMessage('Incorrect OTP. Check the code and try again.', true);
+                otpInput.focus();
+                return false;
+            }
             resetVerification();
             window.showOtpMessage(error.message || 'OTP verification failed. Request a new code and try again.', true);
             return false;
@@ -567,6 +581,7 @@
         ]);
         const app = appModule.initializeApp(config);
         auth = authModule.getAuth(app);
+        await authModule.setPersistence(auth, authModule.inMemoryPersistence);
         RecaptchaVerifier = authModule.RecaptchaVerifier;
         signInWithPhoneNumber = authModule.signInWithPhoneNumber;
         sendButton.disabled = false;

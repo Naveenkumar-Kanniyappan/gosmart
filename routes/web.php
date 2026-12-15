@@ -11,6 +11,7 @@ use App\Http\Controllers\Shop\ShopController;
 use App\Http\Controllers\Shop\StorePageController;
 use App\Http\Controllers\Shop\WishlistController;
 use App\Http\Controllers\Shop\WholesaleController;
+use App\Http\Controllers\Shop\BuyerCheckoutController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderManagementController;
 use App\Http\Controllers\Admin\CatalogController;
@@ -20,6 +21,15 @@ use App\Http\Controllers\Admin\FulfillmentController;
 use App\Http\Controllers\Admin\PeopleManagementController;
 use App\Http\Controllers\Admin\WholesaleManagementController;
 use Illuminate\Support\Facades\Route;
+
+// Serve public uploads on hosts where the storage symlink is unavailable.
+Route::get('/storage/{path}', function (string $path) {
+    abort_if(str_contains($path, '..') || str_contains($path, '\\'), 404);
+    $file = storage_path('app/public/'.$path);
+    abort_unless(is_file($file) && str_starts_with(mime_content_type($file), 'image/'), 404);
+
+    return response()->file($file, ['X-Content-Type-Options' => 'nosniff']);
+})->where('path', '[a-zA-Z0-9 _./-]+\.(?i:png|jpe?g|jfif|webp|gif|avif)');
 
 Route::get('/', [ShopController::class, 'home'])->name('home');
 Route::get('/shop', [ShopController::class, 'index'])->name('shop');
@@ -76,6 +86,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/track-order', [OrderController::class, 'index'])->name('track-order');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::prefix('wholesale')->name('wholesale.')->controller(BuyerCheckoutController::class)->group(function () {
+        Route::get('/cart', 'cart')->name('cart');
+        Route::post('/cart/{id}', 'change')->whereNumber('id')->name('change');
+        Route::get('/checkout', 'checkout')->name('checkout');
+        Route::post('/paypal/create', 'create')->middleware('throttle:10,1')->name('create');
+        Route::post('/paypal/capture', 'capture')->middleware('throttle:10,1')->name('capture');
+    });
     Route::get('/wholesale/dashboard', [WholesaleController::class, 'dashboard'])->name('wholesale.dashboard');
     Route::patch('/wholesale/orders/{order}', [WholesaleController::class, 'updateSellerOrder'])->name('wholesale.orders.update');
     Route::patch('/wholesale/profile', [WholesaleController::class, 'updateProfile'])->name('wholesale.profile.update');
@@ -92,7 +109,16 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    // Serve public uploads on hosts where the storage symlink is unavailable.
+Route::get('/storage/{path}', function (string $path) {
+    abort_if(str_contains($path, '..') || str_contains($path, '\\'), 404);
+    $file = storage_path('app/public/'.$path);
+    abort_unless(is_file($file) && str_starts_with(mime_content_type($file), 'image/'), 404);
+
+    return response()->file($file, ['X-Content-Type-Options' => 'nosniff']);
+})->where('path', '[a-zA-Z0-9 _./-]+\.(?i:png|jpe?g|jfif|webp|gif|avif)');
+
+Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/orders', [OrderManagementController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderManagementController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}', [OrderManagementController::class, 'update'])->name('orders.update');

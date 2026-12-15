@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class WholesaleOrder extends Model
 {
     protected $fillable = [
+        'buyer_id', 'paypal_order_id', 'paypal_capture_id', 'currency',
         'seller_id', 'order_number', 'customer_name', 'customer_email', 'customer_phone',
         'customer_address', 'subtotal', 'status',
     ];

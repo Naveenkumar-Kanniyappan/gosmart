@@ -41,12 +41,17 @@ class ShopController extends Controller
             ->orderByRaw('(original_price - offer_price) DESC')
             ->take(5)
             ->get();
-        $recommendations = Product::active()->with(['images', 'category'])->latest()->take(36)->get();
+        $recommendations = Product::active()->with(['images', 'category'])->latest()->orderByDesc('id')->paginate(35, ['*'], 'products')->fragment('recommendations');
         $banners = DB::table('banners')
             ->where('status', true)
             ->orderBy('id')
             ->take(4)
             ->get();
+        if ($banners->isEmpty()) {
+            $banners = collect([1, 2, 3])->map(fn ($n) => (object) [
+                'image' => "assets/assets/banner $n.png", 'link' => null, 'title' => "Gosgmart offers $n",
+            ]);
+        }
         $testimonials = DB::table('testimonials')
             ->where('status', true)
             ->orderByDesc('id')
@@ -81,7 +86,7 @@ class ShopController extends Controller
             });
         }
 
-        $products = $query->latest()->paginate(24)->withQueryString();
+        $products = $query->latest()->orderByDesc('id')->paginate(24)->withQueryString();
         $categories = Category::where('status', true)
             ->withCount(['products' => fn ($productQuery) => $productQuery->where('status', true)])
             ->orderBy('name')

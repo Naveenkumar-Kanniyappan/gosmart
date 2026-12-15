@@ -6,12 +6,7 @@
 @php
     $money = fn ($amount) => '$'.number_format((float) $amount, 2);
     $imageUrl = function ($product) {
-        $path = $product?->image ?: $product?->images->first()?->path;
-        if (! $path) {
-            return asset('assets/assets/products/placeholder.svg');
-        }
-
-        return asset(str_starts_with($path, 'assets/') || str_starts_with($path, 'storage/') || str_starts_with($path, 'http') ? $path : 'storage/'.$path);
+        return $product?->photo() ?: asset('assets/assets/products/placeholder.svg');
     };
     $steps = \App\Models\Order::PROGRESS_STEPS;
     // Delivered completes every step; otherwise the order's status is the current step.

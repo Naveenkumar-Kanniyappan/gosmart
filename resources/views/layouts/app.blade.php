@@ -36,15 +36,12 @@
         } : null;
         $themeChannels = array_map('intval', explode(',', $themeRgb));
         $sidebarColor = '#'.implode('', array_map(fn ($channel) => sprintf('%02x', (int) round($channel * 0.42)), $themeChannels));
-        $headerLogo = $siteSettings?->logo
-            ? (str_starts_with($siteSettings->logo, 'assets/') || str_starts_with($siteSettings->logo, 'http') ? $siteSettings->logo : 'storage/'.$siteSettings->logo)
-            : 'assets/assets/logo.png';
-        $footerLogo = $siteSettings?->footer_logo
-            ? (str_starts_with($siteSettings->footer_logo, 'assets/') || str_starts_with($siteSettings->footer_logo, 'http') ? $siteSettings->footer_logo : 'storage/'.$siteSettings->footer_logo)
-            : 'assets/assets/Logo white.png';
+        $headerLogo = \App\Services\StoreImage::url($siteSettings?->logo, 'assets/assets/logo.png');
+        $footerLogo = \App\Services\StoreImage::url($siteSettings?->footer_logo, 'assets/assets/Logo%20white.png');
         $contactEmail = $siteSettings?->contact_email ?: 'amrealestatein@gmail.com';
     @endphp
     <meta charset="utf-8">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', $siteName)</title>
@@ -77,7 +74,10 @@
         $headerCategories = $navigationCategories
             ?? ($categories ?? \App\Models\Category::query()->where('status', true)->orderBy('name')->get(['name', 'slug']));
         // Number of products (cart lines), not units: 11 kg of one product is 1 item.
-        $headerCartCount = auth()->check() ? auth()->user()->cartItems()->count() : 0;
+        $buyerView = request()->routeIs('wholesale', 'wholesale.cart', 'wholesale.checkout')
+            && auth()->user()?->wholesale_buyer_status === 'approved';
+        $headerCartCount = $buyerView ? count(session('buyer_cart_'.auth()->id(), []))
+            : (auth()->check() ? auth()->user()->cartItems()->count() : 0);
         // Only active products, matching what the wishlist page shows.
         $headerWishlistCount = auth()->check() ? auth()->user()->wishlistItems()->whereHas('product', fn ($q) => $q->where('status', true))->count() : 0;
     @endphp
@@ -98,7 +98,7 @@
     <nav class="navbar navbar-expand-xl bg-white shadow-sm site-navigation">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="{{ route('home') }}">
-                <img class="site-logo" src="{{ asset($headerLogo) }}" alt="{{ $siteName }}">
+                <img class="site-logo" src="{{ $headerLogo }}" onerror="this.onerror=null;this.src='{{ asset('assets/assets/logo.png') }}'" alt="{{ $siteName }}">
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNavigation" aria-controls="siteNavigation" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
@@ -118,7 +118,7 @@
                             @endforelse
                         </ul>
                     </div>
-                    <a class="nav-link" href="{{ route('wholesale') }}">Wholesale Buyers</a>
+                    <a class="nav-link {{ request()->routeIs('wholesale', 'wholesale.*') ? 'active' : '' }}" href="{{ route('wholesale') }}">Wholesale Buyers</a>
                     <a class="nav-link" href="{{ route('contact') }}">Contact</a>
                 </div>
 
@@ -158,7 +158,7 @@
                         <i class="far fa-heart" aria-hidden="true"></i>
                         @if($headerWishlistCount > 0)<span class="cart-badge">{{ $headerWishlistCount }}</span>@endif
                     </a>
-                    <a class="site-icon-link cart-icon" href="{{ route('cart') }}" aria-label="Cart, {{ $headerCartCount }} {{ Str::plural('item', $headerCartCount) }}">
+                    <a class="site-icon-link cart-icon" href="{{ route($buyerView ? 'wholesale.cart' : 'cart') }}" aria-label="Cart, {{ $headerCartCount }} {{ Str::plural('item', $headerCartCount) }}">
                         <i class="fas fa-shopping-cart" aria-hidden="true"></i>
                         @if($headerCartCount > 0)<span class="cart-badge">{{ $headerCartCount }}</span>@endif
                     </a>
@@ -190,7 +190,7 @@
             <div class="row g-4">
                 <div class="col-lg-4 col-md-6" id="about-us">
                     <div class="footer-brand">
-                        <img src="{{ asset($footerLogo) }}" alt="" loading="lazy">
+                        <img src="{{ $footerLogo }}" onerror="this.onerror=null;this.src='{{ asset('assets/assets/Logo%20white.png') }}'" alt="" loading="lazy">
                         <h5>{{ $siteName }}</h5>
                     </div>
                     <p class="footer-description">Quality products, transparent pricing, and dependable delivery for everyday shopping and wholesale orders.</p>

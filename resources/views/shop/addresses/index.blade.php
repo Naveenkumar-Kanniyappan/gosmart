@@ -6,6 +6,9 @@
         <div><h1 class="h3 fw-bold mb-1">Delivery addresses</h1><p class="text-muted mb-0">Manage the addresses used during checkout.</p></div>
         <a class="btn btn-outline-secondary" href="{{ route('account') }}">Back to account</a>
     </div>
+    @if($addresses->isNotEmpty() && in_array(request('continue'), ['checkout', 'wholesale.checkout'], true))
+        <a class="btn btn-primary-custom mb-3" href="{{ route(request('continue')) }}">Continue with default address</a>
+    @endif
     <div class="row g-4">
         <div class="col-lg-7">
             @forelse($addresses as $address)
@@ -42,8 +45,9 @@
                         <div class="mb-3"><label class="form-label" for="new_address_line1">Address line 1</label><input class="form-control" id="new_address_line1" name="address_line1" value="{{ old('address_line1') }}" required maxlength="255"></div>
                         <div class="mb-3"><label class="form-label" for="new_address_line2">Address line 2</label><input class="form-control" id="new_address_line2" name="address_line2" value="{{ old('address_line2') }}" maxlength="255"></div>
                         <div class="mb-3"><label class="form-label" for="new_postal_code">Postal code</label><input class="form-control" id="new_postal_code" name="postal_code" value="{{ old('postal_code') }}" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
-                        <div class="form-check mb-3"><input class="form-check-input" id="new_is_default" type="checkbox" name="is_default" value="1"><label class="form-check-label" for="new_is_default">Make this my default address</label></div>
-                        <button class="btn btn-primary-custom w-100" type="submit">Add address</button>
+                        <div class="form-check mb-3"><input class="form-check-input" id="new_is_default" type="checkbox" name="is_default" value="1" @checked(request()->has("continue"))><label class="form-check-label" for="new_is_default">Make this my default address</label></div>
+                        <button class="btn btn-primary-custom w-100" type="submit">{{ request()->has('continue') ? 'Save and continue to checkout' : 'Add address' }}</button>
+                        <input type="hidden" name="continue" value="{{ request('continue') }}">
                     </form>
                 </div>
             </div>

@@ -27,12 +27,11 @@ class WholesaleController extends Controller
         }
 
         $buyerStatus = $request->user()?->wholesale_buyer_status;
-        $canViewCatalogue = $request->user()?->role === 'customer' && $buyerStatus === 'approved';
+        $canViewCatalogue = $request->user()?->role === 'customer' && $request->user()->is_active && $buyerStatus === 'approved';
         $canApplyForWholesale = $request->user()?->role === 'customer' && $buyerStatus === null;
         $products = $canViewCatalogue
             ? WholesaleProduct::query()
-                ->where('status', true)
-                ->where('stock', '>', 0)
+                ->available()
                 ->with(['category', 'pricingTiers', 'images'])
                 ->orderBy('name')
                 ->get()

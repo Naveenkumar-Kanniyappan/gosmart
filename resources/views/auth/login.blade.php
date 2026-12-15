@@ -109,6 +109,7 @@ Don't have an account? <a href="{{ route('register') }}">Create an account</a>
         auth = authModule.getAuth(app);
         AuthApi = authModule;
         await authModule.setPersistence(auth, authModule.inMemoryPersistence);
+        return true;
     }
 
     const firebaseReady = initFirebase().catch((error) => {
@@ -205,6 +206,10 @@ Don't have an account? <a href="{{ route('register') }}">Create an account</a>
                 throw new Error('Could not start phone verification. Please try again.');
             }
 
+            confirmationResult = null;
+            firebaseIdToken = null;
+            otpInput.value = '';
+            verifyButton.disabled = true;
             phoneNumber = result.phone;
             credentialsStep.hidden = true;
             otpStep.hidden = false;

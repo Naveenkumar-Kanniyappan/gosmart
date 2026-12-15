@@ -18,7 +18,7 @@
                 @foreach($banners as $banner)
                     <div class="carousel-item {{ $loop->first ? 'active' : '' }}">
                         <a href="{{ $banner->link ?: route('shop') }}" aria-label="Shop banner {{ $loop->iteration }}">
-                            <img src="{{ asset(str_starts_with($banner->image, 'assets/') || str_starts_with($banner->image, 'storage/') || str_starts_with($banner->image, 'http') ? $banner->image : 'storage/'.$banner->image) }}" alt="{{ $banner->title ?: 'Shop banner '.$loop->iteration }}" class="img-fluid" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif>
+                            <img src="{{ \App\Services\StoreImage::url($banner->image, 'assets/assets/banner%203.png') }}" onerror="this.onerror=null;this.src='{{ asset('assets/assets/banner%203.png') }}'" alt="{{ $banner->title ?: 'Shop banner '.$loop->iteration }}" class="img-fluid" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif>
                         </a>
                     </div>
                 @endforeach
@@ -80,7 +80,7 @@
 <section class="py-5 bg-light">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-4 section-title left-align">
-            <h3>Recommended <span>For You</span></h3>
+            <h3 id="recommendations">Recommended <span>For You</span></h3>
             <a href="{{ route('shop') }}" class="view-all">View All <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></a>
         </div>
         <div class="row product-grid-5">
@@ -92,6 +92,7 @@
                 <div class="col-12 text-muted">Recommendations will appear here soon.</div>
             @endforelse
         </div>
+        {{ $recommendations->links() }}
     </div>
 </section>
 

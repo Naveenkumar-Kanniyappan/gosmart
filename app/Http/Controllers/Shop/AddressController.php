@@ -35,6 +35,10 @@ class AddressController extends Controller
             ]);
         });
 
+        if (in_array($request->input('continue'), ['checkout', 'wholesale.checkout'], true)) {
+            return redirect()->route($request->input('continue'));
+        }
+
         return back()->with('status', 'Address saved.');
     }
 

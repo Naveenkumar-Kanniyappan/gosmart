@@ -6,12 +6,7 @@
 @php
     $money = fn ($amount) => '$'.number_format((float) $amount, 2);
     $imageUrl = function ($product) {
-        $path = $product?->image ?: $product?->images->first()?->path;
-        if (! $path) {
-            return asset('assets/assets/products/placeholder.svg');
-        }
-
-        return asset(str_starts_with($path, 'assets/') || str_starts_with($path, 'storage/') || str_starts_with($path, 'http') ? $path : 'storage/'.$path);
+        return $product?->photo() ?: asset('assets/assets/products/placeholder.svg');
     };
     $canPay = ! $deliveryProblem && $slots;
     $paymentReady = $canPay && filled($paypalClientId);
@@ -30,14 +25,14 @@
                 <section class="checkout-step" aria-labelledby="step-address">
                     <div class="checkout-step__head">
                         <h2 class="checkout-step__title" id="step-address"><span class="checkout-step__num">1</span> Delivery address</h2>
-                        <a class="checkout-step__action" href="{{ route('account.addresses.index') }}">Change</a>
+                        <a class="checkout-step__action" href="{{ route('account.addresses.index', ['continue' => 'checkout']) }}">Change</a>
                     </div>
                     <p class="checkout-address">
                         {{ $address->address_line1 }}{{ $address->address_line2 ? ', '.$address->address_line2 : '' }}<br>
                         Singapore {{ $address->postal_code }}
                     </p>
                     @if($deliveryProblem)
-                        <p class="checkout-problem" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ $deliveryProblem }} <a href="{{ route('account.addresses.index') }}">Update address</a></p>
+                        <p class="checkout-problem" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ $deliveryProblem }} <a href="{{ route('account.addresses.index', ['continue' => 'checkout']) }}">Update address</a></p>
                     @endif
                 </section>
 

@@ -2,18 +2,9 @@
 @section('title', $product->name . ' | ' . config('app.name', 'Gosgmart'))
 @section('content')
 @php
-    $gallery = collect([$product->image])
-        ->merge($product->images->pluck('path'))
-        ->filter()
-        ->unique()
-        ->values();
-    $galleryUrls = $gallery->map(fn ($path) => asset(
-        str_starts_with($path, 'assets/') || str_starts_with($path, 'storage/') || str_starts_with($path, 'http')
-            ? $path
-            : 'storage/'.$path
-    ));
+    $galleryUrls = $product->galleryUrls();
     $placeholder = asset('assets/assets/products/placeholder.svg');
-    $mainImage = $galleryUrls->first() ?: $placeholder;
+    $mainImage = $galleryUrls->first() ?: $product->photo();
     $selectedVariant = $product->activeVariants->first(fn ($variant) => $variant->qty > 0);
     $hasVariants = $product->activeVariants->isNotEmpty();
     $inStock = $hasVariants ? $selectedVariant !== null : $product->qty > 0;
@@ -25,7 +16,7 @@
             <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
                 <img src="{{ $mainImage }}" class="img-fluid" id="mainImage" alt="{{ $product->name }}" style="width: 100%; height: 460px; object-fit: contain; background: #f8f9fa;" onerror="this.onerror=null;this.src='{{ $placeholder }}'">
             </div>
-            @if($gallery->count() > 1)
+            @if($galleryUrls->count() > 1)
                 <div class="d-flex flex-wrap gap-2 mt-3" id="product-thumbnails" aria-label="Product images">
                     @foreach($galleryUrls as $index => $galleryImage)
                         <button type="button" class="p-0 border rounded overflow-hidden thumbnail-button {{ $loop->first ? 'border-primary' : 'border-secondary' }}" data-image="{{ $galleryImage }}" aria-label="Show product image {{ $loop->iteration }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" style="width: 84px; height: 84px; background: #fff;">

@@ -18,7 +18,7 @@ class CheckoutController extends Controller
         $address = $this->checkout->defaultAddress($user);
 
         if (! $address) {
-            return redirect()->route('cart')->withErrors(['checkout' => 'Add a delivery address before checkout.']);
+            return redirect()->route('account.addresses.index', ['continue' => 'checkout'])->with('status', 'Save a delivery address to continue to checkout.');
         }
 
         try {

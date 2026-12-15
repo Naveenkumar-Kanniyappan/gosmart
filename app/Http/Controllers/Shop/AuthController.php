@@ -185,7 +185,7 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        $isWholesaleBuyerRegistration = $request->session()->boolean('wholesale_buyer_registration');
+        $isWholesaleBuyerRegistration = (bool) $request->session()->get('wholesale_buyer_registration', false);
         $rules = [
             'country' => ['required', 'in:India,Singapore'],
             'phone_local' => ['required', 'string', 'max:10'],
@@ -417,7 +417,11 @@ class AuthController extends Controller
             return '+65'.$digits;
         }
 
-        if (preg_match('/^[6-9]\d{9}$/', $digits) === 1 && preg_match('/^65\d{8}$/', $digits) !== 1) {
+        if (preg_match('/^(?:65\d{8}|91[6-9]\d{9})$/', $digits) === 1) {
+            return '+'.$digits;
+        }
+
+        if (preg_match('/^[6-9]\d{9}$/', $digits) === 1) {
             return '+91'.$digits;
         }
 

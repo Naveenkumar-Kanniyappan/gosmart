@@ -8,12 +8,7 @@
 @php
     $money = fn ($amount) => '$'.number_format((float) $amount, 2);
     $imageUrl = function ($product) {
-        $path = $product?->image ?: $product?->images->first()?->path;
-        if (! $path) {
-            return asset('assets/assets/products/placeholder.svg');
-        }
-
-        return asset(str_starts_with($path, 'assets/') || str_starts_with($path, 'storage/') || str_starts_with($path, 'http') ? $path : 'storage/'.$path);
+        return $product?->photo() ?: asset('assets/assets/products/placeholder.svg');
     };
     // Errors not tied to a cart line (e.g. redirected back from checkout).
     $pageErrors = collect($errors->getMessages())->reject(fn ($messages, $key) => str_starts_with($key, 'item_'))->flatten();
