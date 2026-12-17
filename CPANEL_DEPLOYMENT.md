@@ -68,9 +68,17 @@ Use a unique strong password. Then run:
 ```sh
 php artisan migrate --force
 php artisan db:seed --force
-php artisan storage:link
 php artisan optimize
 ```
+
+Uploaded images (categories, products, banners, logos) are saved in
+`~/repositories/gosmart/storage/app/public`, but the website serves
+`~/public_html`. `php artisan storage:link` would only link the repository's own
+`public/` folder, which the website never serves. Instead, each deploy links
+`~/public_html/storage` to the uploads folder (see `.cpanel.yml`). If
+`~/public_html/storage` already exists as a real folder, move any files in it
+into `~/repositories/gosmart/storage/app/public` and remove the folder before
+deploying; otherwise the link is created inside it and images return 404.
 
 Run the admin seeder only when you intend to create/update that admin account.
 Do not run `DemoDataSeeder` on the live store unless demo products and accounts
