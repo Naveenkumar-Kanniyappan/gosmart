@@ -5,3 +5,6 @@ deployment:
     - /bin/cp -R public/assets $DEPLOYPATH
     - /bin/cp public/.htaccess $DEPLOYPATH/.htaccess
     - /bin/cp public/index.php $DEPLOYPATH/index.php
+    # Admin uploads are saved under the repository's storage/app/public; the website serves public_html.
+    # Link public_html/storage to them (artisan storage:link only links the repository's own public/ folder).
+    - /bin/ln -sfn /home/gzk78csbt5nb/repositories/gosmart/storage/app/public $DEPLOYPATH/storage
