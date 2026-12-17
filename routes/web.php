@@ -175,8 +175,13 @@ Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::delete('/accounts/{user}', [PeopleManagementController::class, 'deleteAccount'])->name('accounts.destroy');
     Route::get('/sellers', [PeopleManagementController::class, 'sellers'])->name('sellers.index');
     Route::post('/sellers', [PeopleManagementController::class, 'storeSeller'])->name('sellers.store');
+    Route::put('/sellers/{user}', [PeopleManagementController::class, 'updateSeller'])->name('sellers.update');
+    Route::delete('/sellers/{user}', [PeopleManagementController::class, 'deleteSeller'])->name('sellers.destroy');
     Route::get('/wholesale/buyers', [PeopleManagementController::class, 'wholesaleBuyers'])->name('wholesale.buyers');
+    Route::post('/wholesale/buyers', [PeopleManagementController::class, 'storeWholesaleBuyer'])->name('wholesale.buyers.store');
     Route::patch('/wholesale/buyers/{user}', [PeopleManagementController::class, 'updateWholesaleBuyerStatus'])->name('wholesale.buyers.update');
+    Route::put('/wholesale/buyers/{user}', [PeopleManagementController::class, 'updateWholesaleBuyer'])->name('wholesale.buyers.details');
+    Route::delete('/wholesale/buyers/{user}', [PeopleManagementController::class, 'deleteWholesaleBuyer'])->name('wholesale.buyers.destroy');
     Route::patch('/people/{user}/status', [PeopleManagementController::class, 'updateStatus'])->name('people.status');
 
     Route::get('/wholesale/requests', [WholesaleManagementController::class, 'requests'])->name('wholesale.requests');

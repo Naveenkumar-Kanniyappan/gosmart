@@ -1,57 +1,21 @@
 @extends('layouts.app')
-@section('title', 'Login Accounts')
+@section('title', 'Admin Accounts')
+@section('inline-alerts', '')
 @section('content')
+{{-- Keeps typed values only in the modal whose save failed. --}}
+@php($val = fn (string $modal, string $name, $default = null) => old('_modal') === $modal ? old($name, $default) : $default)
 <section class="container py-5">
     @include('admin._nav')
-    <h1 class="h3 fw-bold mb-4">Admin and seller login accounts</h1>
-
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-4">
-            <h2 class="h5 fw-bold">Create login account</h2>
-            <p class="text-muted">Passwords are stored as hashes and are never shown after saving.</p>
-            <form class="row g-3" method="POST" action="{{ route('admin.accounts.store') }}">
-                @csrf
-                <div class="col-md-4">
-                    <label class="form-label" for="account_name">Name</label>
-                    <input class="form-control" id="account_name" name="name" value="{{ old('name') }}" maxlength="100" required>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="account_username">Username</label>
-                    <input class="form-control" id="account_username" name="username" value="{{ old('username') }}" maxlength="100">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="account_email">Email</label>
-                    <input class="form-control" id="account_email" name="email" type="email" value="{{ old('email') }}" maxlength="255" required>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="account_phone">Phone</label>
-                    <input class="form-control" id="account_phone" name="phone" value="{{ old('phone') }}" maxlength="30">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="account_role">Account type</label>
-                    <select class="form-select" id="account_role" name="role" required>
-                        <option value="admin" @selected(old('role') === 'admin')>Admin</option>
-                        <option value="wholesale_seller" @selected(old('role') === 'wholesale_seller')>Wholesale seller</option>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="account_password">Initial password</label>
-                    <input class="form-control" id="account_password" name="password" type="password" minlength="8" autocomplete="new-password" required>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="account_password_confirmation">Confirm password</label>
-                    <input class="form-control" id="account_password_confirmation" name="password_confirmation" type="password" minlength="8" autocomplete="new-password" required>
-                </div>
-                <div class="col-12">
-                    <button class="btn btn-primary-custom" type="submit">Create account</button>
-                </div>
-            </form>
-        </div>
+    <div class="admin-page-header">
+        <div><div class="admin-page-header__eyebrow">Store management</div><h1 class="admin-page-header__title">Admin accounts</h1></div>
+        <button class="btn btn-primary-custom" type="button" data-bs-toggle="modal" data-bs-target="#create-admin"><i class="fas fa-plus" aria-hidden="true"></i> Add admin</button>
     </div>
+    @include('admin._modal-forms')
+    <p class="text-muted">Sellers and buyers are managed under Wholesale → Sellers and Wholesale → Buyers. Passwords are stored as hashes and are never shown after saving.</p>
 
     <form class="row g-2 mb-3" method="GET" action="{{ route('admin.accounts.index') }}">
         <div class="col-sm-8 col-md-5">
-            <label class="visually-hidden" for="account-search">Search accounts</label>
+            <label class="visually-hidden" for="account-search">Search admin accounts</label>
             <input class="form-control" id="account-search" name="q" value="{{ request('q') }}" placeholder="Search name, username or email">
         </div>
         <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Search</button></div>
@@ -60,79 +24,107 @@
         @endif
     </form>
 
-    <div class="card border-0 shadow-sm">
+    <div class="admin-panel">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr><th>Account</th><th>Type</th><th>Status</th><th>Created</th><th>Manage</th></tr>
-                </thead>
+            <table class="table admin-table align-middle mb-0">
+                <thead><tr><th>Account</th><th>Phone</th><th>Status</th><th>Created</th><th class="text-end">Manage</th></tr></thead>
                 <tbody>
                     @forelse($accounts as $account)
                         <tr>
                             <td>
-                                <strong>{{ $account->name }}</strong>
+                                <strong>{{ $account->name }}</strong> @if($account->id === auth()->id())<span class="small text-muted">(you)</span>@endif
                                 <div class="small text-muted">{{ $account->email }}</div>
-                                @if($account->username)<div class="small text-muted">{{ $account->username }}</div>@endif
+                                @if($account->username)<div class="small text-muted">{{ '@'.$account->username }}</div>@endif
                             </td>
-                            <td>{{ $account->role === 'admin' ? 'Admin' : 'Wholesale seller' }}</td>
-                            <td>{{ $account->is_active ? 'Active' : 'Inactive' }}</td>
-                            <td>{{ $account->created_at->format('d M Y') }}</td>
-                            <td>
-                                <details>
-                                    <summary class="text-primary fw-semibold">Edit account</summary>
-                                    <form class="row g-2 mt-2" method="POST" action="{{ route('admin.accounts.update', $account) }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <div class="col-12">
-                                            <label class="form-label" for="account-name-{{ $account->id }}">Name</label>
-                                            <input class="form-control" id="account-name-{{ $account->id }}" name="name" value="{{ $account->name }}" maxlength="100" required>
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label" for="account-username-{{ $account->id }}">Username</label>
-                                            <input class="form-control" id="account-username-{{ $account->id }}" name="username" value="{{ $account->username }}" maxlength="100">
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label" for="account-email-{{ $account->id }}">Email</label>
-                                            <input class="form-control" id="account-email-{{ $account->id }}" name="email" type="email" value="{{ $account->email }}" maxlength="255" required>
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label" for="account-phone-{{ $account->id }}">Phone</label>
-                                            <input class="form-control" id="account-phone-{{ $account->id }}" name="phone" value="{{ $account->phone }}" maxlength="30">
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label" for="account-active-{{ $account->id }}">Status</label>
-                                            <select class="form-select" id="account-active-{{ $account->id }}" name="is_active" required>
-                                                <option value="1" @selected($account->is_active)>Active</option>
-                                                <option value="0" @selected(! $account->is_active)>Inactive</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label" for="account-password-{{ $account->id }}">New password</label>
-                                            <input class="form-control" id="account-password-{{ $account->id }}" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Leave blank to keep current password">
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label" for="account-password-confirmation-{{ $account->id }}">Confirm new password</label>
-                                            <input class="form-control" id="account-password-confirmation-{{ $account->id }}" name="password_confirmation" type="password" minlength="8" autocomplete="new-password">
-                                        </div>
-                                        <div class="col-12"><button class="btn btn-sm btn-primary-custom" type="submit">Save changes</button></div>
-                                    </form>
+                            <td class="text-nowrap">{{ $account->phone ?: '—' }}</td>
+                            <td><span class="admin-pill admin-pill--{{ $account->is_active ? 'success' : 'danger' }}">{{ $account->is_active ? 'Active' : 'Inactive' }}</span></td>
+                            <td class="text-nowrap">{{ $account->created_at->format('d M Y') }}</td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-2">
+                                    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#edit-admin-{{ $account->id }}"><i class="fas fa-pen" aria-hidden="true"></i> Edit</button>
                                     @if($account->id !== auth()->id())
-                                        <form class="mt-2" method="POST" action="{{ route('admin.accounts.destroy', $account) }}" onsubmit="return confirm('Delete this login account? Accounts with order history cannot be deleted.');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="btn btn-sm btn-outline-danger" type="submit">Delete account</button>
+                                        <form method="POST" action="{{ route('admin.accounts.destroy', $account) }}" onsubmit="return confirm('Delete this admin account? Accounts with order history cannot be deleted.');">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fas fa-trash" aria-hidden="true"></i> Delete</button>
                                         </form>
                                     @endif
-                                </details>
+                                </div>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="py-5 text-center text-muted">No admin or seller accounts found.</td></tr>
+                        <tr><td colspan="5" class="py-5 text-center text-muted">No admin accounts found.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
     <div class="mt-4">{{ $accounts->links() }}</div>
+
+    @php($modal = 'create-admin')
+    <div class="modal fade" id="{{ $modal }}" tabindex="-1" aria-labelledby="{{ $modal }}-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <form class="modal-content" method="POST" action="{{ route('admin.accounts.store') }}">
+                @csrf
+                <div class="modal-header">
+                    <h2 class="modal-title h5 fw-bold" id="{{ $modal }}-title">Add admin</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @include('admin._modal-errors', ['modal' => $modal])
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label" for="{{ $modal }}-name">Name</label><input class="form-control" id="{{ $modal }}-name" name="name" value="{{ $val($modal, 'name') }}" maxlength="100" required></div>
+                        <div class="col-md-6"><label class="form-label" for="{{ $modal }}-username">Username</label><input class="form-control" id="{{ $modal }}-username" name="username" value="{{ $val($modal, 'username') }}" maxlength="100"></div>
+                        <div class="col-md-6"><label class="form-label" for="{{ $modal }}-email">Email</label><input class="form-control" id="{{ $modal }}-email" name="email" type="email" value="{{ $val($modal, 'email') }}" maxlength="255" required></div>
+                        <div class="col-md-6"><label class="form-label" for="{{ $modal }}-phone">Phone</label><input class="form-control" id="{{ $modal }}-phone" name="phone" value="{{ $val($modal, 'phone') }}" maxlength="30"></div>
+                        <div class="col-md-6"><label class="form-label" for="{{ $modal }}-password">Password</label><input class="form-control" id="{{ $modal }}-password" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+                        <div class="col-md-6"><label class="form-label" for="{{ $modal }}-password-confirmation">Confirm password</label><input class="form-control" id="{{ $modal }}-password-confirmation" name="password_confirmation" type="password" minlength="8" autocomplete="new-password" required></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-primary-custom" type="submit">Create admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @foreach($accounts as $account)
+        @php($modal = 'edit-admin-'.$account->id)
+        <div class="modal fade" id="{{ $modal }}" tabindex="-1" aria-labelledby="{{ $modal }}-title" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <form class="modal-content" method="POST" action="{{ route('admin.accounts.update', $account) }}">
+                    @csrf @method('PATCH')
+                    <div class="modal-header">
+                        <h2 class="modal-title h5 fw-bold" id="{{ $modal }}-title">Edit {{ $account->name }}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        @include('admin._modal-errors', ['modal' => $modal])
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label" for="{{ $modal }}-name">Name</label><input class="form-control" id="{{ $modal }}-name" name="name" value="{{ $val($modal, 'name', $account->name) }}" maxlength="100" required></div>
+                            <div class="col-md-6"><label class="form-label" for="{{ $modal }}-username">Username</label><input class="form-control" id="{{ $modal }}-username" name="username" value="{{ $val($modal, 'username', $account->username) }}" maxlength="100"></div>
+                            <div class="col-md-6"><label class="form-label" for="{{ $modal }}-email">Email</label><input class="form-control" id="{{ $modal }}-email" name="email" type="email" value="{{ $val($modal, 'email', $account->email) }}" maxlength="255" required></div>
+                            <div class="col-md-6"><label class="form-label" for="{{ $modal }}-phone">Phone</label><input class="form-control" id="{{ $modal }}-phone" name="phone" value="{{ $val($modal, 'phone', $account->phone) }}" maxlength="30"></div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="{{ $modal }}-active">Status</label>
+                                @php($active = (string) $val($modal, 'is_active', $account->is_active ? '1' : '0'))
+                                <select class="form-select" id="{{ $modal }}-active" name="is_active" required>
+                                    <option value="1" @selected($active === '1')>Active</option>
+                                    <option value="0" @selected($active === '0')>Inactive</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6"></div>
+                            <div class="col-md-6"><label class="form-label" for="{{ $modal }}-password">New password</label><input class="form-control" id="{{ $modal }}-password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Leave blank to keep current"></div>
+                            <div class="col-md-6"><label class="form-label" for="{{ $modal }}-password-confirmation">Confirm new password</label><input class="form-control" id="{{ $modal }}-password-confirmation" name="password_confirmation" type="password" minlength="8" autocomplete="new-password"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button class="btn btn-primary-custom" type="submit">Save changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endforeach
 </section>
 @endsection
