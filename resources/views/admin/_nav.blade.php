@@ -9,12 +9,12 @@
         ['admin.testimonials.index', 'admin.testimonials.*', 'Testimonials', 'fa-quote-left'],
         ['admin.settings.edit', 'admin.settings.*', 'Store settings', 'fa-gear'],
         ['admin.credentials.index', 'admin.credentials.*', 'Credentials', 'fa-key'],
-        ['admin.accounts.index', 'admin.accounts.*', 'Login accounts', 'fa-user-shield'],
+        ['admin.accounts.index', 'admin.accounts.*', 'Admin accounts', 'fa-user-shield'],
         ['admin.customers.index', 'admin.customers.*', 'Customers', 'fa-users'],
-        ['admin.sellers.index', 'admin.sellers.*', 'Sellers', 'fa-user-tie'],
     ];
     $wholesaleNavLinks = [
-        ['admin.wholesale.buyers', 'admin.wholesale.buyers*', 'Buyer approvals', 'fa-user-check'],
+        ['admin.sellers.index', 'admin.sellers.*', 'Sellers', 'fa-user-tie'],
+        ['admin.wholesale.buyers', 'admin.wholesale.buyers*', 'Buyers', 'fa-user-check'],
         ['admin.wholesale.requests', 'admin.wholesale.requests*', 'Requests', 'fa-inbox'],
         ['admin.wholesale.products', 'admin.wholesale.products*', 'Products', 'fa-box-open'],
         ['admin.wholesale.categories', 'admin.wholesale.categories*', 'Categories', 'fa-layer-group'],
