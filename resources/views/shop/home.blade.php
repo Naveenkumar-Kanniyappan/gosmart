@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', config('app.name', 'Gosgmart'))
+@section('title', 'Best Online Grocery Shopping in Singapore | Gosgmart')
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/home.css') }}">
 @endpush
