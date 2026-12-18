@@ -100,6 +100,14 @@
     </div>
 </div>
 <script>
+    const shopFilterForm = document.getElementById('shopFilterForm');
+
+    document.querySelectorAll('#shopFilterForm input[name="category"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            shopFilterForm.requestSubmit();
+        });
+    });
+
     document.getElementById('max-price-filter').addEventListener('input', function () {
         document.getElementById('max-price-value').textContent = this.value;
     });
