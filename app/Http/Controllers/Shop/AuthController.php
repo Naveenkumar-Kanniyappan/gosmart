@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -152,9 +153,34 @@ class AuthController extends Controller
     public function sendResetLink(Request $request)
     {
         $credentials = $request->validate(['email' => ['required', 'email', 'max:255']]);
-        Password::sendResetLink($credentials);
+        try {
+            $status = Password::sendResetLink($credentials);
+        } catch (\Throwable $exception) {
+            // Keep transport details in the server log; never expose SMTP credentials or internals to customers.
+            Log::error('Password reset email delivery failed.', [
+                'exception' => $exception::class,
+            ]);
 
-        // Same reply for unknown, throttled and valid emails, so this form can't be used to discover accounts.
+            return back()
+                ->withErrors(['email' => 'We could not send the reset email right now. Please try again later.'])
+                ->onlyInput('email');
+        }
+
+        if ($status === Password::RESET_THROTTLED) {
+            return back()
+                ->withErrors(['email' => 'Please wait a moment before requesting another reset link.'])
+                ->onlyInput('email');
+        }
+
+        // Keep the same response for valid and unknown emails to prevent account enumeration.
+        if (! in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER], true)) {
+            Log::warning('Password reset link request was not completed.', ['status' => $status]);
+
+            return back()
+                ->withErrors(['email' => 'We could not process the reset request. Please try again later.'])
+                ->onlyInput('email');
+        }
+
         return back()->with('status', 'If an account exists for that email, we have sent a password reset link.');
     }
 
