@@ -155,7 +155,7 @@ class AuthController extends Controller
         $credentials = $request->validate(['email' => ['required', 'email', 'max:255']]);
         try {
             $status = Password::sendResetLink($credentials);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             // Keep transport details in the server log; never expose SMTP credentials or internals to customers.
             Log::error('Password reset email delivery failed.', [
                 'exception' => $exception::class,
