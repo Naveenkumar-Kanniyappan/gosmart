@@ -225,6 +225,7 @@
                         <li><a href="{{ route('returns') }}">Returns &amp; Refunds</a></li>
                         <li><a href="{{ route('privacy') }}">Privacy Policy</a></li>
                         <li><a href="{{ route('terms') }}">Terms &amp; Conditions</a></li>
+                        <li class="footer-legal-note">Your order will be processed in accordance with Singapore law.</li>
                     </ul>
                 </div>
 
