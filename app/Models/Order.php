@@ -8,7 +8,7 @@ class Order extends Model
 {
     protected $fillable = [
         'user_id', 'subtotal', 'shipping_charge', 'gst', 'grand_total', 'currency', 'status',
-        'payment_method', 'payment_status', 'paypal_order_id', 'paypal_capture_id',
+        'payment_method', 'payment_status', 'paypal_order_id', 'paypal_capture_id', 'razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature',
         'shipping_address', 'pincode', 'delivery_zone', 'delivery_slot',
         'estimated_delivery_date', 'actual_delivery_date', 'customer_phone',
     ];
