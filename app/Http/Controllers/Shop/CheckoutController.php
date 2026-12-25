@@ -37,7 +37,10 @@ class CheckoutController extends Controller
             'slots' => $calc['zone']?->slotList() ?? [],
             'deliveryProblem' => $deliveryProblem,
             'paypalClientId' => config('paypal.client_id'),
+            'razorpayKeyId' => config('razorpay.key_id'),
+            'razorpayEnabled' => config('razorpay.enabled') && filled(config('razorpay.key_id')) && filled(config('razorpay.key_secret')),
             'currency' => config('paypal.currency'),
+            'razorpayCurrency' => config('razorpay.currency'),
         ]);
     }
 }
