@@ -7,6 +7,7 @@ use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\OrderController;
 use App\Http\Controllers\Shop\PayPalController;
+use App\Http\Controllers\Shop\RazorpayController;
 use App\Http\Controllers\Shop\ShopController;
 use App\Http\Controllers\Shop\StorePageController;
 use App\Http\Controllers\Shop\WishlistController;
