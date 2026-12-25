@@ -36,7 +36,8 @@ class CheckoutController extends Controller
             'calc' => $calc,
             'slots' => $calc['zone']?->slotList() ?? [],
             'deliveryProblem' => $deliveryProblem,
-            'paypalClientId' => config('paypal.client_id'),
+            // PayPal remains integrated but is hidden unless the client enables it in .env.
+            'paypalClientId' => config('paypal.enabled') ? config('paypal.client_id') : null,
             'razorpayKeyId' => config('razorpay.key_id'),
             'razorpayEnabled' => config('razorpay.enabled') && filled(config('razorpay.key_id')) && filled(config('razorpay.key_secret')),
             'currency' => config('paypal.currency'),
