@@ -147,7 +147,7 @@ class OrderPlacer
                     ? DB::table('product_variants')->where('id', $line['variant_id'])->where('qty', '>=', $line['qty'])->decrement('qty', $line['qty'])
                     : DB::table('products')->where('id', $line['product_id'])->where('qty', '>=', $line['qty'])->decrement('qty', $line['qty']);
                 if ($updated !== 1) {
-                    throw new \\RuntimeException('Stock changed while placing the order.');
+                    throw new \RuntimeException('Stock changed while placing the order.');
                 }
             }
 
