@@ -7,6 +7,7 @@ use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\OrderController;
 use App\Http\Controllers\Shop\PayPalController;
+use App\Http\Controllers\Shop\RazorpayController;
 use App\Http\Controllers\Shop\ShopController;
 use App\Http\Controllers\Shop\StorePageController;
 use App\Http\Controllers\Shop\WishlistController;
@@ -81,6 +82,8 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+Route::post('/webhooks/razorpay', [RazorpayController::class, 'webhook'])->name('webhooks.razorpay');
+
 Route::middleware('auth')->group(function () {
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::patch('/account', [AccountController::class, 'update'])->name('account.update');
@@ -114,6 +117,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
     Route::post('/checkout/paypal/create', [PayPalController::class, 'createOrder'])->name('paypal.create');
     Route::post('/checkout/paypal/capture', [PayPalController::class, 'captureAndPlace'])->name('paypal.capture');
+    Route::post('/checkout/razorpay/create', [RazorpayController::class, 'createOrder'])->middleware('throttle:10,1')->name('razorpay.create');
+    Route::post('/checkout/razorpay/verify', [RazorpayController::class, 'verify'])->middleware('throttle:10,1')->name('razorpay.verify');
 });
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {

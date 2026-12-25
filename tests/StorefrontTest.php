@@ -144,4 +144,25 @@ class StorefrontTest extends TestCase
         $this->assertSame(220, $product->fresh()->stock);
         $this->postJson('/wholesale/paypal/capture', ['id' => 'TESTORDER123'])->assertStatus(422);
     }
+
+    public function test_razorpay_payment_and_webhook_signatures_are_verified(): void
+    {
+        config([
+            'razorpay.key_secret' => 'razorpay-test-secret',
+            'razorpay.webhook_secret' => 'razorpay-webhook-secret',
+        ]);
+
+        $client = app(RazorpayClient::class);
+        $orderId = 'order_test123';
+        $paymentId = 'pay_test123';
+        $paymentSignature = hash_hmac('sha256', $orderId.'|'.$paymentId, 'razorpay-test-secret');
+        $this->assertTrue($client->verifyPaymentSignature($orderId, $paymentId, $paymentSignature));
+        $this->assertFalse($client->verifyPaymentSignature($orderId, $paymentId, str_repeat('0', 64)));
+
+        $body = '{"event":"payment.captured"}';
+        $webhookSignature = hash_hmac('sha256', $body, 'razorpay-webhook-secret');
+        $this->assertTrue($client->verifyWebhookSignature($body, $webhookSignature));
+        $this->assertFalse($client->verifyWebhookSignature($body.' ', $webhookSignature));
+    }
+
 }

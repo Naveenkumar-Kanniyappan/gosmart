@@ -101,4 +101,68 @@ class OrderPlacer
             throw $e;
         }
     }
+
+    /**
+     * Places an order after Razorpay has been independently verified as captured.
+     * Kept separate from place() so the existing PayPal flow remains unchanged.
+     */
+    public function placeRazorpay(User $user, array $snapshot, string $razorpayOrderId, string $paymentId, ?string $signature): Order
+    {
+        return DB::transaction(function () use ($user, $snapshot, $razorpayOrderId, $paymentId, $signature) {
+            $existing = Order::where('razorpay_payment_id', $paymentId)->first();
+            if ($existing) {
+                return $existing;
+            }
+
+            $order = Order::create([
+                'user_id' => $user->id,
+                'subtotal' => $snapshot['subtotal'],
+                'shipping_charge' => $snapshot['shipping'],
+                'gst' => $snapshot['gst'],
+                'grand_total' => $snapshot['total'],
+                'currency' => config('razorpay.currency'),
+                'status' => 'pending',
+                'payment_method' => 'razorpay',
+                'payment_status' => 'completed',
+                'razorpay_order_id' => $razorpayOrderId,
+                'razorpay_payment_id' => $paymentId,
+                'razorpay_signature' => $signature,
+                'shipping_address' => $snapshot['address'],
+                'pincode' => $snapshot['pincode'],
+                'delivery_zone' => $snapshot['zone_type'],
+                'delivery_slot' => $snapshot['delivery_slot'],
+                'estimated_delivery_date' => $snapshot['estimated_delivery_date'],
+                'customer_phone' => $snapshot['phone'],
+            ]);
+
+            $order->trackingEvents()->create([
+                'updated_by' => null,
+                'status' => 'pending',
+                'notes' => 'Order placed successfully.',
+            ]);
+
+            foreach ($snapshot['lines'] as $line) {
+                $order->items()->create($line);
+                $updated = $line['variant_id']
+                    ? DB::table('product_variants')->where('id', $line['variant_id'])->where('qty', '>=', $line['qty'])->decrement('qty', $line['qty'])
+                    : DB::table('products')->where('id', $line['product_id'])->where('qty', '>=', $line['qty'])->decrement('qty', $line['qty']);
+                if ($updated !== 1) {
+                    throw new \RuntimeException('Stock changed while placing the order.');
+                }
+            }
+
+            foreach ($snapshot['lines'] as $line) {
+                $cartLine = $user->cartItems()->where('product_id', $line['product_id'])
+                    ->where('variant_id', $line['variant_id'])->lockForUpdate()->first();
+                if ($cartLine && $cartLine->qty > $line['qty']) {
+                    $cartLine->decrement('qty', $line['qty']);
+                } elseif ($cartLine) {
+                    $cartLine->delete();
+                }
+            }
+
+            return $order;
+        });
+    }
+
 }
