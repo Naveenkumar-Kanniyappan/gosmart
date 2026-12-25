@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['admin' => EnsureAdmin::class]);
         $middleware->web(append: [EnsureActiveUser::class]);
+        $middleware->validateCsrfTokens(except: ['webhooks/razorpay']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Customer-facing checkout messages are shown as validation-style errors.
