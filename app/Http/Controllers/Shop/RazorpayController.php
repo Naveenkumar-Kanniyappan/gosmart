@@ -100,11 +100,21 @@ class RazorpayController extends Controller
         }
 
         $event = json_decode($body, true) ?: [];
-        if (($event['event'] ?? '') !== 'payment.captured') {
-            return response()->json(['status' => 'ignored']);
+        $eventName = $event['event'] ?? '';
+        $payment = $event['payload']['payment']['entity'] ?? [];
+
+        if ($eventName === 'payment.failed') {
+            $failedOrderId = $payment['order_id'] ?? null;
+            if ($failedOrderId) {
+                RazorpayPayment::where('razorpay_order_id', $failedOrderId)
+                    ->whereNull('order_id')->update(['status' => 'failed']);
+            }
+            return response()->json(['status' => 'failure recorded']);
         }
 
-        $payment = $event['payload']['payment']['entity'] ?? [];
+        if ($eventName !== 'payment.captured') {
+            return response()->json(['status' => 'ignored']);
+        }
         $orderId = $payment['order_id'] ?? null;
         $paymentId = $payment['id'] ?? null;
         if (! $orderId || ! $paymentId) {
